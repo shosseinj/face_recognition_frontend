@@ -69,7 +69,7 @@ export default function CreatePersonPage() {
     type: "person",
   });
 
-  const BASE_URL = "http://192.168.10.9:9000/api/v1";
+  const BASE_URL = "http://127.0.0.1:7000/api/detection";
 
   // Fetch personnel on mount
   useEffect(() => {
@@ -107,7 +107,7 @@ export default function CreatePersonPage() {
   // Fetch single personnel with images
   const fetchPersonnelWithImages = async (id: number) => {
     try {
-      const response = await fetch(`${BASE_URL}/personnel/${id}/with-images`, {
+      const response = await fetch(`http://192.168.10.9:9000/api/v1/personnel/${id}/with-images`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
