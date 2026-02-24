@@ -1,0 +1,229 @@
+// src/app/components/layout/Header.tsx
+import React from "react";
+import { useRouter } from "next/navigation";
+import ThemeToggle from "../ui/ThemeToggle";
+import { useTheme } from "../../providers/ThemeProvider";
+
+type HeaderProps = {
+  title: string;
+  subtitle: string;
+  className?: string;
+  showReportsButton?: boolean;
+  showThemeToggle?: boolean;
+  showBackButton?: boolean;
+  showCreatePersonButton?: boolean;
+  children?: React.ReactNode;
+};
+
+const Header: React.FC<HeaderProps> = ({ title, subtitle, className, showReportsButton = false, showThemeToggle = true, showBackButton = false, showCreatePersonButton = false, children }) => {
+  const router = useRouter();
+  const { theme } = useTheme();
+
+  // Improved light mode gradient
+  const glassStyle: React.CSSProperties = {
+    background: theme === "dark" ? "rgba(255, 255, 255, 0.1)" : "linear-gradient(135deg, #ffffff 0%, #f8faff 100%)",
+    backdropFilter: "blur(12px)",
+    border: theme === "dark" ? "1px solid rgba(255, 255, 255, 0.1)" : "1px solid rgba(59, 130, 246, 0.2)",
+    boxShadow: theme === "dark" ? "0 8px 32px rgba(0, 0, 0, 0.3)" : "0 8px 32px rgba(59, 130, 246, 0.15)",
+  };
+
+  // Button styles based on theme
+  const getButtonStyle = (type: "default" | "create" | "reports" = "default") => {
+    const baseStyle = {
+      padding: "5px 12px 5px 8px",
+      borderRadius: "50px",
+      border: "none",
+      cursor: "pointer",
+      fontWeight: "500",
+      fontSize: "0.8rem",
+      display: "flex",
+      alignItems: "center",
+      gap: "5px",
+      transition: "all 0.3s ease",
+      backdropFilter: "blur(8px)",
+      height: "30px",
+    };
+
+    if (theme === "dark") {
+      return {
+        ...baseStyle,
+        background: "rgba(255, 255, 255, 0.05)",
+        color: "#cbd5e1",
+      };
+    }
+
+    // Light mode - different colors for different buttons
+    switch (type) {
+      case "create":
+        return {
+          ...baseStyle,
+          background: "linear-gradient(135deg, #10b981, #059669)",
+          color: "white",
+          boxShadow: "0 2px 8px rgba(16, 185, 129, 0.3)",
+        };
+      case "reports":
+        return {
+          ...baseStyle,
+          background: "linear-gradient(135deg, #3b82f6, #2563eb)",
+          color: "white",
+          boxShadow: "0 2px 8px rgba(59, 130, 246, 0.3)",
+        };
+      default:
+        return {
+          ...baseStyle,
+          background: "rgba(59, 130, 246, 0.1)",
+          color: "#3b82f6",
+          border: "1px solid rgba(59, 130, 246, 0.3)",
+        };
+    }
+  };
+
+  return (
+    <header
+      className={className}
+      style={{
+        textAlign: "center",
+        marginBottom: "12px",
+        padding: "12px 16px",
+        ...glassStyle,
+        borderRadius: "16px",
+        animation: "fadeIn 0.8s ease-out",
+        position: "relative",
+        minHeight: "60px",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+      }}
+    >
+      {/* Left side controls */}
+      <div
+        style={{
+          position: "absolute",
+          left: "16px",
+          top: "50%",
+          transform: "translateY(-50%)",
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+        }}
+      >
+        {/* Create Person Button */}
+        {showCreatePersonButton && (
+          <button
+            onClick={() => router.push("/create-person")}
+            style={getButtonStyle("create")}
+            onMouseEnter={(e) => {
+              if (theme === "dark") {
+                e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)";
+                e.currentTarget.style.gap = "7px";
+              } else {
+                e.currentTarget.style.transform = "translateY(-2px)";
+                e.currentTarget.style.boxShadow = "0 4px 12px rgba(16, 185, 129, 0.4)";
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (theme === "dark") {
+                e.currentTarget.style.background = "rgba(255, 255, 255, 0.05)";
+                e.currentTarget.style.gap = "5px";
+              } else {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.boxShadow = "0 2px 8px rgba(16, 185, 129, 0.3)";
+              }
+            }}
+          >
+            <span style={{ fontSize: "0.9rem" }}>➕</span>
+            افزودن شخص جدید
+          </button>
+        )}
+
+        {/* Back Button */}
+        {showBackButton && (
+          <button
+            onClick={() => router.push("/")}
+            style={getButtonStyle()}
+            onMouseEnter={(e) => {
+              if (theme === "dark") {
+                e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)";
+              } else {
+                e.currentTarget.style.background = "rgba(59, 130, 246, 0.15)";
+              }
+              e.currentTarget.style.gap = "7px";
+            }}
+            onMouseLeave={(e) => {
+              if (theme === "dark") {
+                e.currentTarget.style.background = "rgba(255, 255, 255, 0.05)";
+              } else {
+                e.currentTarget.style.background = "rgba(59, 130, 246, 0.1)";
+              }
+              e.currentTarget.style.gap = "5px";
+            }}
+          >
+            <span style={{ fontSize: "0.9rem" }}>←</span>
+            صفحه اصلی
+          </button>
+        )}
+
+        {/* Reports Button */}
+        {showReportsButton && (
+          <button
+            onClick={() => router.push("/reports")}
+            style={getButtonStyle("reports")}
+            onMouseEnter={(e) => {
+              if (theme === "dark") {
+                e.currentTarget.style.background = "rgba(255, 255, 255, 0.1)";
+              } else {
+                e.currentTarget.style.transform = "translateY(-2px)";
+                e.currentTarget.style.boxShadow = "0 4px 12px rgba(59, 130, 246, 0.4)";
+              }
+              e.currentTarget.style.gap = "7px";
+            }}
+            onMouseLeave={(e) => {
+              if (theme === "dark") {
+                e.currentTarget.style.background = "rgba(255, 255, 255, 0.05)";
+              } else {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.boxShadow = "0 2px 8px rgba(59, 130, 246, 0.3)";
+              }
+              e.currentTarget.style.gap = "5px";
+            }}
+          >
+            <span style={{ fontSize: "0.9rem" }}>📊</span>
+            گزارش‌ها
+          </button>
+        )}
+
+        {showThemeToggle && <ThemeToggle />}
+        {children}
+      </div>
+
+      {/* Title and subtitle */}
+      <div style={{ padding: "0 90px" }}>
+        <h1
+          style={{
+            fontSize: "1.8rem",
+            fontWeight: "700",
+            marginBottom: "4px",
+            color: theme === "dark" ? "#00d4ff" : "#1e293b",
+            letterSpacing: "-0.2px",
+            lineHeight: "1.1",
+          }}
+        >
+          {title}
+        </h1>
+        <p
+          style={{
+            color: theme === "dark" ? "#94a3b8" : "#64748b",
+            fontSize: "0.85rem",
+            fontWeight: "300",
+            lineHeight: "1.2",
+            margin: 0,
+          }}
+        >
+          {subtitle}
+        </p>
+      </div>
+    </header>
+  );
+};
+
+export default Header;

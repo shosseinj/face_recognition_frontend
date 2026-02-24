@@ -1,0 +1,157 @@
+/* src/app/globals.css */
+@import "tailwindcss";
+
+:root {
+  /* Light theme variables */
+  --light-background: #f8fafc;
+  --light-foreground: #0f172a;
+  --light-card-bg: rgba(255, 255, 255, 0.8);
+  --light-card-border: rgba(0, 0, 0, 0.1);
+  --light-text-primary: #1e293b;
+  --light-text-secondary: #64748b;
+  --light-accent: #3b82f6;
+  --light-accent-glow: rgba(59, 130, 246, 0.1);
+
+  /* Dark theme variables (default) */
+  --dark-background: linear-gradient(135deg, #0a0a0f 0%, #111827 50%, #0f172a 100%);
+  --dark-foreground: #ffffff;
+  --dark-card-bg: rgba(16, 18, 27, 0.7);
+  --dark-card-border: rgba(255, 255, 255, 0.1);
+  --dark-text-primary: #ffffff;
+  --dark-text-secondary: #94a3b8;
+  --dark-accent: #00d4ff;
+  --dark-accent-glow: rgba(0, 212, 255, 0.3);
+}
+
+/* Apply theme variables */
+.dark {
+  --background: var(--dark-background);
+  --foreground: var(--dark-foreground);
+  --card-bg: var(--dark-card-bg);
+  --card-border: var(--dark-card-border);
+  --text-primary: var(--dark-text-primary);
+  --text-secondary: var(--dark-text-secondary);
+  --accent: var(--dark-accent);
+  --accent-glow: var(--dark-accent-glow);
+}
+
+.light {
+  --background: var(--light-background);
+  --foreground: var(--light-foreground);
+  --card-bg: var(--light-card-bg);
+  --card-border: var(--light-card-border);
+  --text-primary: var(--light-text-primary);
+  --text-secondary: var(--light-text-secondary);
+  --accent: var(--light-accent);
+  --accent-glow: var(--light-accent-glow);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Vazir", Tahoma, Arial, sans-serif;
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease;
+  min-height: 100vh;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 4px;
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--accent);
+  border-radius: 4px;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Utility classes */
+.glass-effect {
+  background: var(--card-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+}
+
+.dark .glass-effect {
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.3),
+    0 0 20px var(--accent-glow);
+}
+
+.light .glass-effect {
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.1),
+    0 0 20px var(--accent-glow);
+}
+
+/* Vazir font import */
+@import "vazir-font/dist/font-face.css";
+.rtl-table .ag-header-container {
+  direction: rtl !important;
+  justify-content: flex-end !important;
+}
+
+.rtl-table .ag-center-cols-container {
+  direction: rtl !important;
+}
+.video-context-menu {
+  position: fixed !important;
+  transform: translate(0, 0) !important;
+  will-change: left, top;
+}
+.side-column {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0; /* Important for flex children to scroll properly */
+}
+
+.side-column > * {
+  min-height: 0; /* Allow content to scroll */
+}
+
+.main-layout {
+  min-height: 0; /* Important for nested flex layouts */
+}
