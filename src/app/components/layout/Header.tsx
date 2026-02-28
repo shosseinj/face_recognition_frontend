@@ -3,21 +3,36 @@ import React from "react";
 import { useRouter } from "next/navigation";
 import ThemeToggle from "../ui/ThemeToggle";
 import { useTheme } from "../../providers/ThemeProvider";
+import { useAuth } from "../../providers/AuthProvider";
 
 type HeaderProps = {
   title: string;
   subtitle: string;
   className?: string;
   showReportsButton?: boolean;
+  showAttendanceButton?: boolean; // New prop for attendance reports
   showThemeToggle?: boolean;
   showBackButton?: boolean;
   showCreatePersonButton?: boolean;
+  showUserMenu?: boolean;
   children?: React.ReactNode;
 };
 
-const Header: React.FC<HeaderProps> = ({ title, subtitle, className, showReportsButton = false, showThemeToggle = true, showBackButton = false, showCreatePersonButton = false, children }) => {
+const Header: React.FC<HeaderProps> = ({
+  title,
+  subtitle,
+  className,
+  showReportsButton = false,
+  showAttendanceButton = false, // New default
+  showThemeToggle = true,
+  showBackButton = false,
+  showCreatePersonButton = false,
+  showUserMenu = true,
+  children,
+}) => {
   const router = useRouter();
   const { theme } = useTheme();
+  const { user, logout } = useAuth();
 
   // Improved light mode gradient
   const glassStyle: React.CSSProperties = {
@@ -28,7 +43,7 @@ const Header: React.FC<HeaderProps> = ({ title, subtitle, className, showReports
   };
 
   // Button styles based on theme
-  const getButtonStyle = (type: "default" | "create" | "reports" = "default") => {
+  const getButtonStyle = (type: "default" | "create" | "reports" | "attendance" | "logout" = "default") => {
     const baseStyle = {
       padding: "5px 12px 5px 8px",
       borderRadius: "50px",
@@ -45,11 +60,29 @@ const Header: React.FC<HeaderProps> = ({ title, subtitle, className, showReports
     };
 
     if (theme === "dark") {
-      return {
-        ...baseStyle,
-        background: "rgba(255, 255, 255, 0.05)",
-        color: "#cbd5e1",
-      };
+      // Different colors for different button types in dark mode
+      switch (type) {
+        case "logout":
+          return {
+            ...baseStyle,
+            background: "rgba(239, 68, 68, 0.2)",
+            color: "#ef4444",
+            border: "1px solid rgba(239, 68, 68, 0.3)",
+          };
+        case "attendance":
+          return {
+            ...baseStyle,
+            background: "linear-gradient(135deg, #8b5cf6, #6d28d9)",
+            color: "white",
+            border: "1px solid rgba(139, 92, 246, 0.5)",
+          };
+        default:
+          return {
+            ...baseStyle,
+            background: "rgba(255, 255, 255, 0.05)",
+            color: "#cbd5e1",
+          };
+      }
     }
 
     // Light mode - different colors for different buttons
@@ -68,6 +101,20 @@ const Header: React.FC<HeaderProps> = ({ title, subtitle, className, showReports
           color: "white",
           boxShadow: "0 2px 8px rgba(59, 130, 246, 0.3)",
         };
+      case "attendance":
+        return {
+          ...baseStyle,
+          background: "linear-gradient(135deg, #8b5cf6, #7c3aed)",
+          color: "white",
+          boxShadow: "0 2px 8px rgba(139, 92, 246, 0.3)",
+        };
+      case "logout":
+        return {
+          ...baseStyle,
+          background: "rgba(239, 68, 68, 0.1)",
+          color: "#ef4444",
+          border: "1px solid rgba(239, 68, 68, 0.3)",
+        };
       default:
         return {
           ...baseStyle,
@@ -76,6 +123,12 @@ const Header: React.FC<HeaderProps> = ({ title, subtitle, className, showReports
           border: "1px solid rgba(59, 130, 246, 0.3)",
         };
     }
+  };
+
+  const handleLogout = () => {
+    logout();
+    // Clear the cookie
+    document.cookie = "auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
   };
 
   return (
@@ -192,12 +245,125 @@ const Header: React.FC<HeaderProps> = ({ title, subtitle, className, showReports
           </button>
         )}
 
+        {/* Attendance Reports Button */}
+        {showAttendanceButton && (
+          <button
+            onClick={() => router.push("/attendance-reports")}
+            style={getButtonStyle("attendance")}
+            onMouseEnter={(e) => {
+              if (theme === "dark") {
+                e.currentTarget.style.background = "linear-gradient(135deg, #a78bfa, #7c3aed)";
+              } else {
+                e.currentTarget.style.transform = "translateY(-2px)";
+                e.currentTarget.style.boxShadow = "0 4px 12px rgba(139, 92, 246, 0.4)";
+              }
+              e.currentTarget.style.gap = "7px";
+            }}
+            onMouseLeave={(e) => {
+              if (theme === "dark") {
+                e.currentTarget.style.background = "linear-gradient(135deg, #8b5cf6, #6d28d9)";
+              } else {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.boxShadow = "0 2px 8px rgba(139, 92, 246, 0.3)";
+              }
+              e.currentTarget.style.gap = "5px";
+            }}
+          >
+            <span style={{ fontSize: "0.9rem" }}>📋</span>
+            ورود و خروج
+          </button>
+        )}
+
         {showThemeToggle && <ThemeToggle />}
         {children}
       </div>
 
+      {/* Right side - User menu and logout */}
+      {showUserMenu && user && (
+        <div
+          style={{
+            position: "absolute",
+            right: "16px",
+            top: "50%",
+            transform: "translateY(-50%)",
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+          }}
+        >
+          {/* User info */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "4px 12px 4px 8px",
+              background: theme === "dark" ? "rgba(255, 255, 255, 0.05)" : "rgba(59, 130, 246, 0.05)",
+              borderRadius: "50px",
+              border: `1px solid ${theme === "dark" ? "rgba(255, 255, 255, 0.1)" : "rgba(59, 130, 246, 0.2)"}`,
+            }}
+          >
+            <div
+              style={{
+                width: "28px",
+                height: "28px",
+                borderRadius: "50%",
+                background: `linear-gradient(135deg, ${theme === "dark" ? "#00d4ff" : "#3b82f6"}, ${theme === "dark" ? "#a855f7" : "#7c3aed"})`,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "white",
+                fontSize: "0.8rem",
+                fontWeight: "600",
+              }}
+            >
+              {user.name?.charAt(0) || user.email?.charAt(0) || "👤"}
+            </div>
+            <span
+              style={{
+                fontSize: "0.8rem",
+                fontWeight: "500",
+                color: theme === "dark" ? "#e2e8f0" : "#1e293b",
+                maxWidth: "120px",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {user.name || user.email?.split("@")[0] || "کاربر"}
+            </span>
+          </div>
+
+          {/* Logout button */}
+          <button
+            onClick={handleLogout}
+            style={getButtonStyle("logout")}
+            onMouseEnter={(e) => {
+              if (theme === "dark") {
+                e.currentTarget.style.background = "rgba(239, 68, 68, 0.3)";
+              } else {
+                e.currentTarget.style.background = "rgba(239, 68, 68, 0.15)";
+              }
+              e.currentTarget.style.gap = "7px";
+            }}
+            onMouseLeave={(e) => {
+              if (theme === "dark") {
+                e.currentTarget.style.background = "rgba(239, 68, 68, 0.2)";
+              } else {
+                e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)";
+              }
+              e.currentTarget.style.gap = "5px";
+            }}
+            title="خروج از حساب کاربری"
+          >
+            <span style={{ fontSize: "0.9rem" }}>🚪</span>
+            خروج
+          </button>
+        </div>
+      )}
+
       {/* Title and subtitle */}
-      <div style={{ padding: "0 90px" }}>
+      <div style={{ padding: "0 180px" }}>
         <h1
           style={{
             fontSize: "1.8rem",

@@ -1,8 +1,9 @@
-// src/app/layout.tsx
+// src/app/layout.tsx (update)
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "./providers/ThemeProvider";
+import { AuthProvider } from "./providers/AuthProvider"; // Add this
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,7 +33,13 @@ export default function RootLayout({
         <script src="/ag-grid/ag-grid-enterprise.min.js" async />
       </head>
       <body className={`${geistSans.variable} antialiased`}>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            {" "}
+            {/* Wrap with AuthProvider */}
+            {children}
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
