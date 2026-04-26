@@ -185,7 +185,7 @@ const Header: React.FC<HeaderProps> = ({
             }}
           >
             <span style={{ fontSize: "0.9rem" }}>➕</span>
-            افزودن شخص جدید
+            مدیریت اشخاص{" "}
           </button>
         )}
 
@@ -241,7 +241,7 @@ const Header: React.FC<HeaderProps> = ({
             }}
           >
             <span style={{ fontSize: "0.9rem" }}>📊</span>
-            گزارش‌ها
+            گزارشات جزیی
           </button>
         )}
 
@@ -270,7 +270,7 @@ const Header: React.FC<HeaderProps> = ({
             }}
           >
             <span style={{ fontSize: "0.9rem" }}>📋</span>
-            ورود و خروج
+            گزارشات کلی
           </button>
         )}
 

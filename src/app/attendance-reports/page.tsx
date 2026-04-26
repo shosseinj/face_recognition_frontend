@@ -1,3 +1,4 @@
+// src/app/attendance-reports/page.tsx
 "use client";
 
 import { useState, useEffect } from "react";
@@ -7,7 +8,7 @@ import Header from "../components/layout/Header";
 import AttendanceReportTable, { AttendanceData } from "../components/reports/AttendanceReportTable";
 import PersianDatePicker from "../components/ui/PersianDatePicker";
 import ComboBox from "../components/ui/ComboBox";
-import { getCurrentJalaliDate, persianMonths, jalaliMonthToGregorian } from "../utils/dateUtils";
+import { getCurrentJalaliDate, persianMonths, getGregorianDateRangeForJalaliMonth } from "../utils/dateUtils";
 import "vazir-font/dist/font-face.css";
 
 // API Response type
@@ -28,8 +29,6 @@ type DateRange = {
 type MonthlyFilter = {
   jalaliYear: number;
   jalaliMonth: number;
-  gregorianYear: number; // For API
-  gregorianMonth: number; // For API
 };
 
 // Personnel option for ComboBox
@@ -63,16 +62,10 @@ export default function AttendanceReportsPage() {
     };
   });
 
-  // Monthly filter with both Jalali and Gregorian values
-  const [monthlyFilter, setMonthlyFilter] = useState<MonthlyFilter>(() => {
-    const { year, month } = currentJalali;
-    const { year: gYear, month: gMonth } = jalaliMonthToGregorian(year, month);
-    return {
-      jalaliYear: year,
-      jalaliMonth: month,
-      gregorianYear: gYear,
-      gregorianMonth: gMonth,
-    };
+  // Monthly filter with Jalali values only
+  const [monthlyFilter, setMonthlyFilter] = useState<MonthlyFilter>({
+    jalaliYear: currentJalali.year,
+    jalaliMonth: currentJalali.month,
   });
 
   // Personnel state
@@ -121,7 +114,7 @@ export default function AttendanceReportsPage() {
   useEffect(() => {
     const fetchPersonnel = async () => {
       try {
-        const response = await fetch("http://127.0.0.1:7000/api/detection/personnel/");
+        const response = await fetch("http://192.168.10.6:5678/api/detection/personnel/");
         if (response.ok) {
           const data = await response.json();
           const formattedData = data.map((p: any) => ({
@@ -137,27 +130,6 @@ export default function AttendanceReportsPage() {
     };
     fetchPersonnel();
   }, []);
-
-  // Update Gregorian values when Jalali month changes
-  const handleJalaliYearChange = (year: number) => {
-    const { year: gYear, month: gMonth } = jalaliMonthToGregorian(year, monthlyFilter.jalaliMonth);
-    setMonthlyFilter({
-      ...monthlyFilter,
-      jalaliYear: year,
-      gregorianYear: gYear,
-      gregorianMonth: gMonth,
-    });
-  };
-
-  const handleJalaliMonthChange = (month: number) => {
-    const { year: gYear, month: gMonth } = jalaliMonthToGregorian(monthlyFilter.jalaliYear, month);
-    setMonthlyFilter({
-      ...monthlyFilter,
-      jalaliMonth: month,
-      gregorianYear: gYear,
-      gregorianMonth: gMonth,
-    });
-  };
 
   // Get personnel code when ID changes
   useEffect(() => {
@@ -184,13 +156,19 @@ export default function AttendanceReportsPage() {
     setError("");
 
     try {
-      let url = "http://127.0.0.1:7000/api/detection/attendance/?";
+      let url = "http://192.168.10.6:5678/api/detection/attendance/?";
 
       if (reportType === "daily") {
         url += `date=${selectedDate}`;
       } else if (reportType === "monthly") {
-        // Use Gregorian values from the monthly filter
-        url += `month=${monthlyFilter.gregorianYear}-${String(monthlyFilter.gregorianMonth).padStart(2, "0")}`;
+        // Get Gregorian date range for the selected Jalali month
+        const dateRangeForMonth = getGregorianDateRangeForJalaliMonth(monthlyFilter.jalaliYear, monthlyFilter.jalaliMonth);
+
+        console.log(`Jalali: ${monthlyFilter.jalaliYear}/${monthlyFilter.jalaliMonth}`);
+        console.log(`Gregorian range: ${dateRangeForMonth.startDate} to ${dateRangeForMonth.endDate}`);
+
+        // Use the range endpoint with start_date and end_date for accurate month filtering
+        url += `start_date=${dateRangeForMonth.startDate}&end_date=${dateRangeForMonth.endDate}`;
       } else {
         url += `start_date=${dateRange.from}&end_date=${dateRange.to}`;
       }
@@ -199,7 +177,7 @@ export default function AttendanceReportsPage() {
         url += `&personnel=${selectedPersonnelCode}`;
       }
 
-      console.log("Fetching URL:", url); // For debugging
+      console.log("Fetching URL:", url);
 
       const response = await fetch(url, { cache: "no-store" });
 
@@ -212,7 +190,15 @@ export default function AttendanceReportsPage() {
       console.log("Attendance API response:", data);
 
       setAttendanceData(data.results || []);
-      setDateRangeTitle(data.date_range || "");
+
+      // Set a proper title for monthly reports
+      if (reportType === "monthly") {
+        const monthName = persianMonths[monthlyFilter.jalaliMonth - 1];
+        setDateRangeTitle(`${monthName} ${monthlyFilter.jalaliYear}`);
+      } else {
+        setDateRangeTitle(data.date_range || "");
+      }
+
       setStats({
         totalPersonnel: data.total_personnel || 0,
         totalDetections: data.total_detections || 0,
@@ -239,7 +225,7 @@ export default function AttendanceReportsPage() {
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [reportType, selectedDate, monthlyFilter.gregorianYear, monthlyFilter.gregorianMonth, dateRange.from, dateRange.to, selectedPersonnelCode]);
+  }, [reportType, selectedDate, monthlyFilter.jalaliYear, monthlyFilter.jalaliMonth, dateRange.from, dateRange.to, selectedPersonnelCode]);
 
   // Theme-aware styles
   const glassStyle = {
@@ -358,6 +344,7 @@ export default function AttendanceReportsPage() {
       alignItems: "center",
       gap: "24px",
       fontSize: "0.9rem",
+      flexWrap: "wrap" as const,
     },
     statItem: {
       display: "flex",
@@ -469,13 +456,13 @@ export default function AttendanceReportsPage() {
                 <div style={styles.filterGroup}>
                   <label style={styles.filterLabel}>سال:</label>
                   <div style={styles.comboBoxWrapper}>
-                    <ComboBox options={yearOptions} value={monthlyFilter.jalaliYear} onChange={handleJalaliYearChange} placeholder="انتخاب سال" icon="📅" />
+                    <ComboBox options={yearOptions} value={monthlyFilter.jalaliYear} onChange={(value) => setMonthlyFilter((prev) => ({ ...prev, jalaliYear: value }))} placeholder="انتخاب سال" icon="📅" />
                   </div>
                 </div>
                 <div style={styles.filterGroup}>
                   <label style={styles.filterLabel}>ماه:</label>
                   <div style={styles.comboBoxWrapper}>
-                    <ComboBox options={monthOptions} value={monthlyFilter.jalaliMonth} onChange={handleJalaliMonthChange} placeholder="انتخاب ماه" icon="🗓️" />
+                    <ComboBox options={monthOptions} value={monthlyFilter.jalaliMonth} onChange={(value) => setMonthlyFilter((prev) => ({ ...prev, jalaliMonth: value }))} placeholder="انتخاب ماه" icon="🗓️" />
                   </div>
                 </div>
               </>

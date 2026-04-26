@@ -22,9 +22,91 @@ interface AGReportTableProps {
   title?: string;
 }
 
-// Image Modal Component
-const ImageModal = ({ imageUrl, onClose }: { imageUrl: string | null; onClose: () => void }) => {
-  if (!imageUrl) return null;
+// Fetch functions for media
+const fetchFaceImage = async (detectionId: number): Promise<string | null> => {
+  try {
+    const response = await fetch(`http://192.168.10.1:9000/api/v1/detections/${detectionId}/face`, {
+      method: "GET",
+      headers: {
+        Accept: "image/jpeg, image/png, image/*",
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch face image: ${response.status}`);
+    }
+
+    const blob = await response.blob();
+
+    if (!blob.type.startsWith("image/")) {
+      console.error("Response is not an image:", blob.type);
+      return null;
+    }
+
+    return URL.createObjectURL(blob);
+  } catch (error) {
+    console.error("Error fetching face image:", error);
+    return null;
+  }
+};
+
+const fetchVideo = async (detectionId: number): Promise<string | null> => {
+  try {
+    const response = await fetch(`http://192.168.10.1:9000/api/v1/detections/${detectionId}/video`, {
+      method: "GET",
+      headers: {
+        Accept: "video/mp4, video/*",
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch video: ${response.status}`);
+    }
+
+    const blob = await response.blob();
+
+    if (!blob.type.startsWith("video/")) {
+      console.error("Response is not a video:", blob.type);
+      return null;
+    }
+
+    return URL.createObjectURL(blob);
+  } catch (error) {
+    console.error("Error fetching video:", error);
+    return null;
+  }
+};
+
+// Image Modal Component with fetch on demand
+const ImageModal = ({ detectionId, onClose, theme }: { detectionId: number | null; onClose: () => void; theme: string }) => {
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (detectionId) {
+      setIsLoading(true);
+      setError(null);
+      fetchFaceImage(detectionId)
+        .then((url) => {
+          setImageUrl(url);
+        })
+        .catch((err) => {
+          setError(err.message);
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
+    }
+
+    return () => {
+      if (imageUrl && imageUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(imageUrl);
+      }
+    };
+  }, [detectionId]);
+
+  if (!detectionId) return null;
 
   return (
     <div
@@ -56,24 +138,78 @@ const ImageModal = ({ imageUrl, onClose }: { imageUrl: string | null; onClose: (
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <img
-          src={imageUrl}
-          alt="face"
-          style={{
-            maxWidth: "100%",
-            maxHeight: "90vh",
-            display: "block",
-            objectFit: "contain",
-          }}
-        />
+        {isLoading && (
+          <div style={{ padding: "40px", textAlign: "center" }}>
+            <div
+              style={{
+                width: "30px",
+                height: "30px",
+                border: `2px solid ${theme === "dark" ? "rgba(255, 255, 255, 0.2)" : "rgba(0, 0, 0, 0.1)"}`,
+                borderTop: `2px solid ${theme === "dark" ? "#00d4ff" : "#3b82f6"}`,
+                borderRadius: "50%",
+                animation: "spin 1s linear infinite",
+                margin: "0 auto 12px auto",
+              }}
+            />
+            <p>در حال بارگذاری تصویر...</p>
+          </div>
+        )}
+        {error && (
+          <div style={{ padding: "40px", textAlign: "center", color: "red" }}>
+            <p>خطا در بارگذاری تصویر: {error}</p>
+          </div>
+        )}
+        {imageUrl && !isLoading && (
+          <img
+            src={imageUrl}
+            alt="face"
+            style={{
+              maxWidth: "100%",
+              maxHeight: "90vh",
+              display: "block",
+              objectFit: "contain",
+            }}
+            onError={() => {
+              console.error("Image failed to load");
+              setError("تصویر بارگذاری نشد");
+            }}
+          />
+        )}
       </div>
     </div>
   );
 };
 
-// Video Modal Component
-const VideoModal = ({ videoUrl, onClose }: { videoUrl: string | null; onClose: () => void }) => {
-  if (!videoUrl) return null;
+// Video Modal Component with fetch on demand
+const VideoModal = ({ detectionId, onClose, theme }: { detectionId: number | null; onClose: () => void; theme: string }) => {
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (detectionId) {
+      setIsLoading(true);
+      setError(null);
+      fetchVideo(detectionId)
+        .then((url) => {
+          setVideoUrl(url);
+        })
+        .catch((err) => {
+          setError(err.message);
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
+    }
+
+    return () => {
+      if (videoUrl && videoUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(videoUrl);
+      }
+    };
+  }, [detectionId]);
+
+  if (!detectionId) return null;
 
   return (
     <div
@@ -132,16 +268,39 @@ const VideoModal = ({ videoUrl, onClose }: { videoUrl: string | null; onClose: (
         >
           ✕
         </button>
-        <video
-          src={videoUrl}
-          controls
-          autoPlay
-          style={{
-            width: "100%",
-            height: "auto",
-            display: "block",
-          }}
-        />
+        {isLoading && (
+          <div style={{ padding: "40px", textAlign: "center" }}>
+            <div
+              style={{
+                width: "30px",
+                height: "30px",
+                border: "2px solid rgba(255, 255, 255, 0.2)",
+                borderTop: "2px solid #fff",
+                borderRadius: "50%",
+                animation: "spin 1s linear infinite",
+                margin: "0 auto 12px auto",
+              }}
+            />
+            <p style={{ color: "white" }}>در حال بارگذاری ویدئو...</p>
+          </div>
+        )}
+        {error && (
+          <div style={{ padding: "40px", textAlign: "center", color: "red" }}>
+            <p>خطا در بارگذاری ویدئو: {error}</p>
+          </div>
+        )}
+        {videoUrl && !isLoading && (
+          <video
+            src={videoUrl}
+            controls
+            autoPlay
+            style={{
+              width: "100%",
+              height: "auto",
+              display: "block",
+            }}
+          />
+        )}
       </div>
     </div>
   );
@@ -149,94 +308,92 @@ const VideoModal = ({ videoUrl, onClose }: { videoUrl: string | null; onClose: (
 
 const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, title = "گزارش" }) => {
   const { theme } = useTheme();
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [selectedVideo, setSelectedVideo] = useState<string | null>(null);
+  const [selectedImageDetectionId, setSelectedImageDetectionId] = useState<number | null>(null);
+  const [selectedVideoDetectionId, setSelectedVideoDetectionId] = useState<number | null>(null);
 
   // Prepare row data
   const rowData = useMemo(() => data, [data]);
 
-  // Custom cell renderers
+  // Custom cell renderers that pass detection ID
   const imageCellRenderer = (params: any) => {
-    const imageUrl = params.value;
+    const detectionId = params.data?.id;
+    const hasImage = params.data?.face_image_url; // Just to check if image exists
 
-    if (!imageUrl) {
+    if (!detectionId || !hasImage) {
       return '<div style="text-align: center; color: #999;">-</div>';
     }
 
+    // Use a data attribute to store the detection ID for click handling
     return `
       <div style="display: flex; align-items: center; justify-content: center; height: 100%; width: 100%; padding: 4px;">
-        <img 
-          src="${imageUrl}" 
-          alt="face" 
-          style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid ${theme === "dark" ? "#00d4ff" : "#3b82f6"}; cursor: pointer; transition: transform 0.2s ease;"
+        <div 
+          class="image-thumbnail"
+          data-id="${detectionId}"
+          data-type="image"
+          style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.2s ease; box-shadow: ${theme === "dark" ? "0 4px 12px rgba(0,0,0,0.5)" : "0 4px 12px rgba(0,0,0,0.2)"};"
           onmouseenter="this.style.transform='scale(1.1)'"
           onmouseleave="this.style.transform='scale(1)'"
-        />
+        >
+          <span style="color: white; font-size: 20px;">🖼️</span>
+        </div>
       </div>
     `;
   };
 
   const videoCellRenderer = (params: any) => {
-    const videoUrl = params.value;
+    const detectionId = params.data?.id;
+    const hasVideo = params.data?.video_url; // Just to check if video exists
 
-    if (!videoUrl) {
+    if (!detectionId || !hasVideo) {
       return '<div style="text-align: center; color: #999;">-</div>';
     }
 
     return `
       <div style="display: flex; align-items: center; justify-content: center; height: 100%; width: 100%; padding: 4px;">
         <div 
-          style="position: relative; width: 40px; height: 40px; cursor: pointer; border-radius: 8px; overflow: hidden; box-shadow: ${theme === "dark" ? "0 4px 12px rgba(0,0,0,0.5)" : "0 4px 12px rgba(0,0,0,0.2)"}; transition: transform 0.2s ease;"
+          class="video-thumbnail"
+          data-id="${detectionId}"
+          data-type="video"
+          style="width: 40px; height: 40px; border-radius: 8px; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 0.2s ease; box-shadow: ${theme === "dark" ? "0 4px 12px rgba(0,0,0,0.5)" : "0 4px 12px rgba(0,0,0,0.2)"};"
           onmouseenter="this.style.transform='scale(1.1)'"
           onmouseleave="this.style.transform='scale(1)'"
         >
-          <video 
-            src="${videoUrl}" 
-            style="width: 100%; height: 100%; object-fit: cover; background: ${theme === "dark" ? "#1e293b" : "#f1f5f9"};"
-            muted
-            preload="metadata"
-          />
-          <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 20px; height: 20px; background-color: rgba(0, 0, 0, 0.7); border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid white; pointer-events: none;">
-            <div style="width: 0; height: 0; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 10px solid white; margin-left: 2px;"></div>
-          </div>
+          <span style="color: white; font-size: 20px;">🎬</span>
         </div>
       </div>
     `;
   };
 
-  // Set up click handlers after grid is rendered
+  // Set up click handlers for thumbnails
   useEffect(() => {
     if (!rowData.length) return;
 
-    const handleImageClick = (e: MouseEvent) => {
+    const handleThumbnailClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (target.tagName === "IMG" && target.closest(".ag-cell")) {
-        const imgSrc = (target as HTMLImageElement).src;
-        setSelectedImage(imgSrc);
-      }
-    };
+      const imageThumbnail = target.closest(".image-thumbnail");
+      const videoThumbnail = target.closest(".video-thumbnail");
 
-    const handleVideoClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      const videoContainer = target.closest('[style*="position: relative; width: 40px; height: 40px;"]');
-      if (videoContainer) {
-        const video = videoContainer.querySelector("video");
-        if (video) {
-          setSelectedVideo(video.src);
+      if (imageThumbnail) {
+        const detectionId = imageThumbnail.getAttribute("data-id");
+        if (detectionId) {
+          setSelectedImageDetectionId(parseInt(detectionId));
+        }
+      } else if (videoThumbnail) {
+        const detectionId = videoThumbnail.getAttribute("data-id");
+        if (detectionId) {
+          setSelectedVideoDetectionId(parseInt(detectionId));
         }
       }
     };
 
-    document.addEventListener("click", handleImageClick);
-    document.addEventListener("click", handleVideoClick);
+    document.addEventListener("click", handleThumbnailClick);
 
     return () => {
-      document.removeEventListener("click", handleImageClick);
-      document.removeEventListener("click", handleVideoClick);
+      document.removeEventListener("click", handleThumbnailClick);
     };
   }, [rowData]);
 
-  // Column definitions with separate Jalali date fields
+  // Column definitions
   const columnDefs = useMemo(
     () => [
       {
@@ -245,6 +402,9 @@ const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, ti
         width: 120,
         filter: true,
         sortable: true,
+        valueFormatter: (params: any) => {
+          return params.value === "Unknown" ? "مهمان/ناشناس" : params.value || "---";
+        },
       },
       {
         field: "full_name",
@@ -296,7 +456,7 @@ const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, ti
         sortable: true,
       },
       {
-        field: "face_image_url",
+        field: "id",
         headerName: "تصویر",
         width: 100,
         filter: false,
@@ -304,7 +464,7 @@ const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, ti
         cellRenderer: imageCellRenderer,
       },
       {
-        field: "video_url",
+        field: "id",
         headerName: "ویدئو",
         width: 100,
         filter: false,
@@ -317,6 +477,15 @@ const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, ti
 
   return (
     <>
+      <style>
+        {`
+          @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+          }
+        `}
+      </style>
+
       <AGGridTable
         rowData={rowData}
         columnDefs={columnDefs}
@@ -332,8 +501,8 @@ const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, ti
         searchPlaceholder="جستجو در کد ملی، نام..."
       />
 
-      <ImageModal imageUrl={selectedImage} onClose={() => setSelectedImage(null)} />
-      <VideoModal videoUrl={selectedVideo} onClose={() => setSelectedVideo(null)} />
+      <ImageModal detectionId={selectedImageDetectionId} onClose={() => setSelectedImageDetectionId(null)} theme={theme} />
+      <VideoModal detectionId={selectedVideoDetectionId} onClose={() => setSelectedVideoDetectionId(null)} theme={theme} />
     </>
   );
 };

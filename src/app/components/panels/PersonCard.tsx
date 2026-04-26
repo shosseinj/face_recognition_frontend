@@ -23,9 +23,10 @@ type PersonCardProps = {
   onClick?: (personName: string, logId?: number) => void;
   onShowImage?: (imageUrl: string, personName: string) => void;
   onShowVideo?: (videoUrl: string, personName: string) => void;
+  imageWidth?: number;
 };
 
-const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHovered = false, onClick, onShowImage, onShowVideo }) => {
+const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHovered = false, onClick, onShowImage, onShowVideo, imageWidth }) => {
   const router = useRouter();
   const { theme } = useTheme();
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -236,7 +237,7 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
         <div
           style={{
             position: "relative",
-            width: "80px",
+            width: `${imageWidth || 80}px`,
             height: "100%",
             background: theme === "dark" ? "linear-gradient(145deg, rgba(0,212,255,0.15), rgba(0,0,0,0.3))" : "linear-gradient(145deg, rgba(59,130,246,0.15), rgba(255,255,255,0.3))",
             display: "flex",
@@ -407,40 +408,42 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
               </span>
 
               {/* Confidence with progress bar */}
-              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <div
-                  style={{
-                    width: "50px",
-                    height: "4px",
-                    background: theme === "dark" ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)",
-                    borderRadius: "2px",
-                    overflow: "hidden",
-                    backdropFilter: "blur(2px)",
-                  }}
-                >
+              {person.confidence > 0 && (
+                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                   <div
                     style={{
-                      width: `${person.confidence * 100}%`,
-                      height: "100%",
-                      background: getConfidenceColor(),
+                      width: "50px",
+                      height: "4px",
+                      background: theme === "dark" ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)",
                       borderRadius: "2px",
-                      transition: "width 0.3s ease",
-                      boxShadow: `0 0 8px ${getConfidenceColor()}`,
+                      overflow: "hidden",
+                      backdropFilter: "blur(2px)",
                     }}
-                  />
+                  >
+                    <div
+                      style={{
+                        width: `${person.confidence * 100}%`,
+                        height: "100%",
+                        background: getConfidenceColor(),
+                        borderRadius: "2px",
+                        transition: "width 0.3s ease",
+                        boxShadow: `0 0 8px ${getConfidenceColor()}`,
+                      }}
+                    />
+                  </div>
+                  <span
+                    style={{
+                      fontSize: "0.7rem",
+                      fontWeight: "700",
+                      color: getConfidenceColor(),
+                      minWidth: "35px",
+                      textShadow: theme === "dark" ? "0 2px 4px rgba(0,0,0,0.3)" : "none",
+                    }}
+                  >
+                    {(person.confidence * 100).toFixed(0)}%
+                  </span>
                 </div>
-                <span
-                  style={{
-                    fontSize: "0.7rem",
-                    fontWeight: "700",
-                    color: getConfidenceColor(),
-                    minWidth: "35px",
-                    textShadow: theme === "dark" ? "0 2px 4px rgba(0,0,0,0.3)" : "none",
-                  }}
-                >
-                  {(person.confidence * 100).toFixed(0)}%
-                </span>
-              </div>
+              )}
             </div>
           </div>
         </div>

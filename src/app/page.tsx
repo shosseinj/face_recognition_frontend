@@ -25,7 +25,71 @@ export default function Home() {
   useEffect(() => {
     console.log("WebSocket connected for persons:", wsConnected);
   }, [wsConnected]);
+  useEffect(() => {
+    // Check if we're returning to this page
+    const handleRouteChange = () => {
+      if (!TEST_MODE && !isPlaying) {
+        console.log("🔄 Returning to main page, restarting stream...");
+        handleStartStream();
+      }
+    };
 
+    // Listen for page visibility and route changes
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible" && !TEST_MODE && !isPlaying) {
+        console.log("📱 Page visible, restarting stream...");
+        handleStartStream();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    // Small delay to ensure component is fully mounted
+    const timer = setTimeout(() => {
+      if (!TEST_MODE && !isPlaying && document.visibilityState === "visible") {
+        console.log("🔄 Initial stream check...");
+        handleStartStream();
+      }
+    }, 1000);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      clearTimeout(timer);
+    };
+  }, [TEST_MODE, isPlaying]);
+  useEffect(() => {
+    // Function to restart stream
+    const restartStream = () => {
+      if (!TEST_MODE && !isPlaying) {
+        console.log("🔄 Returning to main page, restarting stream...");
+        handleStartStream();
+      }
+    };
+
+    // Listen for page visibility changes
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        console.log("📱 Page became visible");
+        restartStream();
+      }
+    };
+
+    // Check when component mounts/remounts (coming back from other pages)
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    // Initial check when component mounts
+    const timer = setTimeout(() => {
+      if (!TEST_MODE && !isPlaying && document.visibilityState === "visible") {
+        console.log("🔄 Initial stream check after navigation...");
+        handleStartStream();
+      }
+    }, 500);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      clearTimeout(timer);
+    };
+  }, [TEST_MODE, isPlaying]);
   const handleStartStream = async () => {
     setIsPlaying(true);
     await startStream();
@@ -131,8 +195,8 @@ export default function Home() {
           }
 
           .side-column {
-            flex: 0 0 280px;
-            width: 280px;
+            flex: 0 0 425px;  /* Changed from 280px to 380px */
+            width: 400px;      /* Changed from 280px to 380px */
             display: flex;
             flex-direction: column;
             min-height: 0;
@@ -252,7 +316,7 @@ export default function Home() {
           {/* Right Column - Guests */}
           <div className="side-column">
             <PersonPanel
-              title="👥 مهمانان"
+              title="مهمان/ناشناس"
               subtitle="افراد ناشناس شناسایی شده"
               persons={guests}
               isLoading={personsLoading && guests.length === 0}
@@ -287,7 +351,7 @@ export default function Home() {
           {/* Left Column - Employees */}
           <div className="side-column">
             <PersonPanel
-              title="👨‍💼 کارکنان"
+              title="کارکنان"
               subtitle="افراد شناخته شده"
               persons={employees}
               isLoading={personsLoading && employees.length === 0}
@@ -297,11 +361,12 @@ export default function Home() {
               emptyMessage="هنوز همکاری شناسایی نشده"
               maxVisibleCards={4}
               height="100%"
+              imageWidth={200}
             />
           </div>
         </div>
 
-        <Footer fastApiUrl={TEST_MODE ? "127.0.0.1:8000 (تست)" : "http://192.168.10.9:9000"} wsUrl={TEST_MODE ? "ws://localhost:8000/ws/video (تست)" : "ws://192.168.10.9:9000/ws/video"} totalPersons={guests.length + employees.length} />
+        <Footer fastApiUrl={TEST_MODE ? "127.0.0.1:8000 (تست)" : "http://192.168.10.1:9000"} wsUrl={TEST_MODE ? "ws://localhost:8000/ws/video (تست)" : "ws://192.168.10.1:9000/ws/video"} totalPersons={guests.length + employees.length} />
       </div>
     </div>
   );

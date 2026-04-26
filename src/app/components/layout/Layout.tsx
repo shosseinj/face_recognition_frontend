@@ -20,7 +20,7 @@ const Layout: React.FC<LayoutProps> = ({
   children,
   title = "⚡ سامانه تشخیص چهره - AI Live Stream",
   subtitle = "ویدیو مستقیم از سرور AI - نمایش لحظه‌ای مهمانان و همکاران شناسایی شده",
-  fastApiUrl = "http://192.168.10.9:9000",
+  fastApiUrl = "http://192.168.10.1:9000",
   wsUrl = "ws://192.168.10.6:8080",
   showHeader = true,
   showFooter = true,

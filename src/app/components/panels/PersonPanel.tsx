@@ -28,9 +28,10 @@ type PersonPanelProps = {
   emptyMessage?: string;
   maxVisibleCards?: number;
   height?: number | string;
+  imageWidth?: number;
 };
 
-const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isLoading, error, onRefresh, onPersonClick, emptyMessage = "در حال اسکن...", maxVisibleCards = 4, height = "100%" }) => {
+const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isLoading, error, onRefresh, onPersonClick, emptyMessage = "در حال اسکن...", maxVisibleCards = 4, height = "100%", imageWidth }) => {
   const { theme } = useTheme();
   const [localPersons, setLocalPersons] = useState(persons);
   const [isSilentLoading, setIsSilentLoading] = useState(false);
@@ -74,9 +75,9 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
     // Create a full URL if it's a relative path
     let fullUrl = imageUrl;
     if (imageUrl.startsWith("/")) {
-      fullUrl = `http://192.168.10.9:9000${imageUrl}`;
+      fullUrl = `http://192.168.10.1:9000${imageUrl}`;
     } else if (!imageUrl.startsWith("http") && !imageUrl.startsWith("data:")) {
-      fullUrl = `http://192.168.10.9:9000/${imageUrl}`;
+      fullUrl = `http://192.168.10.1:9000/${imageUrl}`;
     }
 
     console.log("Full image URL:", fullUrl);
@@ -97,9 +98,9 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
     // Create a full URL if it's a relative path
     let fullUrl = videoUrl;
     if (videoUrl.startsWith("/")) {
-      fullUrl = `http://192.168.10.9:9000${videoUrl}`;
+      fullUrl = `http://192.168.10.1:9000${videoUrl}`;
     } else if (!videoUrl.startsWith("http")) {
-      fullUrl = `http://192.168.10.9:9000/${videoUrl}`;
+      fullUrl = `http://192.168.10.1:9000/${videoUrl}`;
     }
 
     console.log("Full video URL:", fullUrl);
@@ -395,7 +396,7 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
                     جدید
                   </div>
                 )}
-                <PersonCard person={person} isLatest={index === 0} onClick={onPersonClick} isHovered={hoveredCard === person.id} onShowImage={handleShowImage} onShowVideo={handleShowVideo} />
+                <PersonCard person={person} isLatest={index === 0} onClick={onPersonClick} isHovered={hoveredCard === person.id} onShowImage={handleShowImage} onShowVideo={handleShowVideo} imageWidth={imageWidth} />
               </div>
             ))
           ) : (
@@ -456,19 +457,6 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <span
-              style={{
-                fontSize: "0.7rem",
-                color: textColors.accent,
-                fontWeight: "700",
-                background: textColors.accentLight,
-                padding: "3px 10px",
-                borderRadius: "30px",
-              }}
-            >
-              {localPersons.length} {localPersons.length === 1 ? "فرد" : "فرد"}
-            </span>
-
             {/* Confidence indicator */}
             {localPersons.length > 0 && (
               <span

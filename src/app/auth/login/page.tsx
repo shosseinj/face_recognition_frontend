@@ -32,7 +32,13 @@ export default function LoginPage() {
     const newErrors: Record<string, string> = {};
     if (!formData.email) newErrors.email = "ایمیل الزامی است";
     else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = "ایمیل معتبر نیست";
-    if (!formData.password) newErrors.password = "رمز عبور الزامی است";
+
+    if (!formData.password) {
+      newErrors.password = "رمز عبور الزامی است";
+    } else if (formData.password.length < 8) {
+      newErrors.password = "رمز عبور باید حداقل ۸ کاراکتر باشد";
+    }
+
     return newErrors;
   };
 
