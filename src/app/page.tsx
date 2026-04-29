@@ -22,9 +22,17 @@ export default function Home() {
 
   const { isConnected, isLoading: wsLoading, error: wsError, fps, frameCount, streamStatus, connectionStatus, startStream, stopStream } = useVideoSource();
 
+  // NEW: Scale factor - 0.85 gives wider panels (85% of original)
+  // This gives good balance between panel readability and video space
+  const PANEL_SCALE = 0.85; // You can adjust this between 0.75 and 0.9
+
+  // Calculate panel width based on original 425px * scale
+  const PANEL_WIDTH = 425 * PANEL_SCALE;
+
   useEffect(() => {
     console.log("WebSocket connected for persons:", wsConnected);
   }, [wsConnected]);
+
   useEffect(() => {
     // Check if we're returning to this page
     const handleRouteChange = () => {
@@ -57,6 +65,7 @@ export default function Home() {
       clearTimeout(timer);
     };
   }, [TEST_MODE, isPlaying]);
+
   useEffect(() => {
     // Function to restart stream
     const restartStream = () => {
@@ -90,22 +99,10 @@ export default function Home() {
       clearTimeout(timer);
     };
   }, [TEST_MODE, isPlaying]);
+
   const handleStartStream = async () => {
     setIsPlaying(true);
     await startStream();
-  };
-
-  const handleStopStream = async () => {
-    setIsPlaying(false);
-    await stopStream();
-  };
-
-  const handleTogglePlay = () => {
-    if (isPlaying) {
-      handleStopStream();
-    } else {
-      handleStartStream();
-    }
   };
 
   const handlePersonClick = (personName: string, logId?: number) => {
@@ -195,13 +192,14 @@ export default function Home() {
           }
 
           .side-column {
-            flex: 0 0 425px;  /* Changed from 280px to 380px */
-            width: 400px;      /* Changed from 280px to 380px */
+            flex: 0 0 ${PANEL_WIDTH}px;
+            width: ${PANEL_WIDTH}px;
             display: flex;
             flex-direction: column;
             min-height: 0;
             height: 100%;
             overflow: hidden;
+            transition: all 0.3s ease;
           }
 
           .video-column {
@@ -261,7 +259,7 @@ export default function Home() {
             }
           }
 
-          /* Improved scrollbar for light mode */
+          /* Improved scrollbar */
           ::-webkit-scrollbar {
             width: 6px;
           }
@@ -274,35 +272,35 @@ export default function Home() {
             border-radius: 4px;
           }
 
-          /* Light mode specific improvements */
-          ${
-            theme === "light"
-              ? `
-            .glass-effect {
-              background: rgba(255, 255, 255, 0.8);
-              backdrop-filter: blur(12px);
-              border: 1px solid rgba(59, 130, 246, 0.2);
-              box-shadow: 0 8px 32px rgba(59, 130, 246, 0.1);
+          /* Responsive adjustments */
+          @media (max-width: 1400px) {
+            .side-column {
+              flex: 0 0 ${PANEL_WIDTH * 0.95}px;
+              width: ${PANEL_WIDTH * 0.95}px;
             }
+            .main-layout {
+              gap: 12px;
+            }
+          }
 
-            .hover-effect:hover {
-              transform: translateY(-2px);
-              box-shadow: 0 12px 40px rgba(59, 130, 246, 0.2);
+          @media (max-width: 1200px) {
+            .side-column {
+              flex: 0 0 ${PANEL_WIDTH * 0.9}px;
+              width: ${PANEL_WIDTH * 0.9}px;
             }
-          `
-              : `
-            .glass-effect {
-              background: rgba(16, 18, 27, 0.7);
-              backdrop-filter: blur(12px);
-              border: 1px solid rgba(255, 255, 255, 0.1);
-              box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            .main-layout {
+              gap: 10px;
             }
+          }
 
-            .hover-effect:hover {
-              transform: translateY(-2px);
-              box-shadow: 0 12px 40px rgba(0, 212, 255, 0.2);
+          @media (max-width: 1000px) {
+            .main-layout {
+              gap: 8px;
             }
-          `
+            .side-column {
+              flex: 0 0 ${PANEL_WIDTH * 0.85}px;
+              width: ${PANEL_WIDTH * 0.85}px;
+            }
           }
         `}
       </style>
@@ -326,25 +324,14 @@ export default function Home() {
               emptyMessage="هنوز مهمانی شناسایی نشده"
               maxVisibleCards={4}
               height="100%"
+              scale={PANEL_SCALE}
             />
           </div>
 
           {/* Center Column - Video */}
           <div className="video-column">
             <div className="video-container">
-              <VideoPlayer
-                isPlaying={isPlaying}
-                onTogglePlay={handleTogglePlay}
-                connectionStatus={getConnectionStatus()}
-                streamStatus={streamStatus}
-                fps={fps}
-                frameCount={frameCount}
-                error={wsError}
-                onRetry={handleRetry}
-                onStartStream={handleStartStream}
-                onStopStream={handleStopStream}
-                isLoading={wsLoading}
-              />
+              <VideoPlayer isPlaying={isPlaying} connectionStatus={getConnectionStatus()} streamStatus={streamStatus} fps={fps} frameCount={frameCount} error={wsError} onRetry={handleRetry} onStartStream={handleStartStream} isLoading={wsLoading} />
             </div>
           </div>
 
@@ -361,12 +348,13 @@ export default function Home() {
               emptyMessage="هنوز همکاری شناسایی نشده"
               maxVisibleCards={4}
               height="100%"
-              imageWidth={200}
+              scale={PANEL_SCALE}
+              imageWidth={180}
             />
           </div>
         </div>
 
-        <Footer fastApiUrl={TEST_MODE ? "127.0.0.1:8000 (تست)" : "http://192.168.10.1:9000"} wsUrl={TEST_MODE ? "ws://localhost:8000/ws/video (تست)" : "ws://192.168.10.1:9000/ws/video"} totalPersons={guests.length + employees.length} />
+        <Footer fastApiUrl={TEST_MODE ? "127.0.0.1:8000 (تست)" : "http://192.168.10.13:9000"} wsUrl={TEST_MODE ? "ws://localhost:8000/ws/video (تست)" : "ws://192.168.10.13:9000/ws/video"} totalPersons={guests.length + employees.length} />
       </div>
     </div>
   );

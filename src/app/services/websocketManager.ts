@@ -85,5 +85,5 @@ class WebSocketManager {
   }
 }
 
-const AI_WS_URL = "ws://192.168.10.1:9000/ws/video";
+const AI_WS_URL = "ws://192.168.10.13:9000/ws/video";
 export const websocketManager = new WebSocketManager(AI_WS_URL);

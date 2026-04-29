@@ -8,7 +8,6 @@ import ContextMenu from "../ui/ContextMenu";
 
 type VideoPlayerProps = {
   isPlaying: boolean;
-  onTogglePlay: () => void;
   connectionStatus: string;
   fps: number;
   frameCount: number;
@@ -20,7 +19,7 @@ type VideoPlayerProps = {
   isLoading?: boolean;
 };
 
-const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, connectionStatus, fps, frameCount, streamStatus, error, onRetry, onStartStream, onStopStream, isLoading = false }) => {
+const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, connectionStatus, fps, frameCount, streamStatus, error, onRetry, onStartStream, onStopStream, isLoading = false }) => {
   const videoRef = useRef<HTMLImageElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const videoAreaRef = useRef<HTMLDivElement>(null);
@@ -64,42 +63,25 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
 
   // Zoom functions
   const handleZoomIn = () => {
-    console.log("Zoom In - Current zoom:", zoomLevel);
     setZoomLevel((prev) => {
       const newZoom = Math.min(prev + 0.25, 3);
-      console.log("New zoom level:", newZoom);
       return newZoom;
     });
   };
 
   const handleZoomOut = () => {
-    console.log("Zoom Out - Current zoom:", zoomLevel);
     setZoomLevel((prev) => {
       const newZoom = Math.max(prev - 0.25, 1);
-      console.log("New zoom level:", newZoom);
+      if (newZoom === 1) {
+        setPanPosition({ x: 0, y: 0 });
+      }
       return newZoom;
     });
   };
 
   const handleResetZoom = () => {
-    console.log("Reset Zoom");
     setZoomLevel(1);
     setPanPosition({ x: 0, y: 0 });
-  };
-
-  // Handle play/pause from context menu
-  const handlePlayPause = () => {
-    console.log("Play/Pause clicked, isPlaying:", isPlaying);
-    if (onStartStream && onStopStream) {
-      if (isPlaying) {
-        console.log("Calling onStopStream");
-        onStopStream();
-      } else {
-        console.log("Calling onStartStream");
-        onStartStream();
-      }
-    }
-    onTogglePlay();
   };
 
   // Handle mouse wheel for zoom
@@ -107,10 +89,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
     const handleWheel = (e: WheelEvent) => {
       if (!videoAreaRef.current?.contains(e.target as Node)) return;
 
-      e.preventDefault();
-
       if (e.ctrlKey) {
-        // Zoom with Ctrl + Wheel
+        e.preventDefault();
         if (e.deltaY < 0) {
           handleZoomIn();
         } else {
@@ -147,8 +127,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
             e.preventDefault();
             handleZoomOut();
             break;
-          case "r":
-          case "R":
+          case "0":
             e.preventDefault();
             handleResetZoom();
             break;
@@ -202,8 +181,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
     if (!statusBoxRef.current) return;
 
     setIsDraggingStatus(true);
-
-    // Get current position and mouse position
     setDragStartPos({ ...statusPosition });
     setDragStartMouse({ x: e.clientX, y: e.clientY });
   };
@@ -213,20 +190,17 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
 
     e.preventDefault();
 
-    // Calculate new position
     const deltaX = e.clientX - dragStartMouse.x;
     const deltaY = e.clientY - dragStartMouse.y;
 
     let newX = dragStartPos.x + deltaX;
     let newY = dragStartPos.y + deltaY;
 
-    // Boundary checking to keep it within video area
     const videoArea = videoAreaRef.current;
     if (videoArea && statusBoxRef.current) {
       const videoRect = videoArea.getBoundingClientRect();
       const statusRect = statusBoxRef.current.getBoundingClientRect();
 
-      // Convert to relative positions within video area
       const maxX = videoRect.width - statusRect.width - 15;
       const maxY = videoRect.height - statusRect.height - 15;
 
@@ -239,11 +213,9 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
 
   const handleStatusMouseUp = () => {
     setIsDraggingStatus(false);
-    // Save position to localStorage
     localStorage.setItem("statusBoxPosition", JSON.stringify(statusPosition));
   };
 
-  // Add useEffect for mouse event listeners
   useEffect(() => {
     if (isDraggingStatus) {
       window.addEventListener("mousemove", handleStatusMouseMove);
@@ -259,37 +231,30 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
     };
   }, [isDraggingStatus, dragStartPos, dragStartMouse]);
 
-  // Double-click for fullscreen
   const handleDoubleClick = () => {
     toggleFullscreen();
   };
 
-  // Fullscreen handling
-  const toggleFullscreen = () => {
+  const toggleFullscreen = async () => {
     if (!containerRef.current) return;
 
     if (!document.fullscreenElement) {
-      containerRef.current
-        .requestFullscreen()
-        .then(() => {
-          setIsFullscreen(true);
-        })
-        .catch((err) => {
-          console.error("Error attempting to enable fullscreen:", err);
-        });
+      try {
+        await containerRef.current.requestFullscreen();
+        setIsFullscreen(true);
+      } catch (err) {
+        console.error("Error attempting to enable fullscreen:", err);
+      }
     } else {
-      document
-        .exitFullscreen()
-        .then(() => {
-          setIsFullscreen(false);
-        })
-        .catch((err) => {
-          console.error("Error attempting to exit fullscreen:", err);
-        });
+      try {
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+      } catch (err) {
+        console.error("Error attempting to exit fullscreen:", err);
+      }
     }
   };
 
-  // Listen for fullscreen change events
   useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(!!document.fullscreenElement);
@@ -301,7 +266,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
     };
   }, []);
 
-  // Auto-hide controls when mouse is idle
   const resetControlsTimeout = () => {
     setShowControls(true);
 
@@ -320,32 +284,21 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
     resetControlsTimeout();
   };
 
-  // Cleanup timeout on unmount
   useEffect(() => {
     return () => {
       if (controlsTimeoutRef.current) {
         clearTimeout(controlsTimeoutRef.current);
       }
-      window.removeEventListener("mousemove", handleStatusMouseMove);
-      window.removeEventListener("mouseup", handleStatusMouseUp);
     };
   }, []);
 
-  // Right-click handler - FIXED for fullscreen
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
 
-    // Get the click coordinates (works in fullscreen too)
-    const clickX = e.clientX;
-    const clickY = e.clientY;
-
-    console.log("Right click in video at:", clickX, clickY);
-
-    // Always set the context menu
     setContextMenu({
-      x: clickX,
-      y: clickY,
+      x: e.clientX,
+      y: e.clientY,
     });
   };
 
@@ -354,7 +307,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
   };
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = () => {
       if (contextMenu) {
         closeContextMenu();
       }
@@ -444,9 +397,6 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
       ? "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAyNCIgaGVpZ2h0PSI1NzYiIHZpZXdCb3g9IjAgMCAxMDI0IDU3NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjEwMjQiIGhlaWdodD0iNTc2IiBmaWxsPSIjMTExODI3Ii8+CjxwYXRoIGQ9Ik01MTIgMjg4QzQwMSAyODggMzEyIDM3NyAzMTIgNDg4UzQwMSA2ODggNTEyIDY4OFM3MTIgNTk5IDcxMiA0ODhTNjIzIDI4OCA1MTIgMjg4Wk01MTIgNTQ0QzQzMiA1NDQgMzY4IDQ4MCAzNjggNDAwUzQzMiAyNTYgNTEyIDI1NlM2NTYgMzIwIDY1NiA0MDBTNTkyIDU0NCA1MTIgNTQ0WiIgZmlsbD0iIzI4M2I1ZiIvPgo8cmVjdCB4PSIyNTYiIHk9IjE5MiIgd2lkdGg9IjUxMiIgaGVpZ2h0PSI2NCIgZmlsbD0iIzI4M2I1ZiIvPgo8L3N2Zz4K"
       : "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAyNCIgaGVpZ2h0PSI1NzYiIHZpZXdCb3g9IjAgMCAxMDI0IDU3NiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjEwMjQiIGhlaWdodD0iNTc2IiBmaWxsPSIjZjFmNWY5Ii8+CjxwYXRoIGQ9Ik01MTIgMjg4QzQwMSAyODggMzEyIDM3NyAzMTIgNDg4UzQwMSA2ODggNTEyIDY4OFM3MTIgNTk5IDcxMiA0ODhTNjIzIDI4OCA1MTIgMjg4Wk01MTIgNTQ0QzQzMiA1NDQgMzY4IDQ4MCAzNjggNDAwUzQzMiAyNTYgNTEyIDI1NlM2NTYgMzIwIDY1NiA0MDBTNTkyIDU0NCA1MTIgNTQ0WiIgZmlsbD0iI2UyZTdmMCIvPgo8cmVjdCB4PSIyNTYiIHk9IjE5MiIgd2lkdGg9IjUxMiIgaGVpZ2h0PSI2NCIgZmlsbD0iI2UyZTdmMCIvPgo8L3N2Zz4K";
 
-  // Calculate transform style for zoom and pan
-  const imageTransform = `translate(${panPosition.x}px, ${panPosition.y}px) scale(${zoomLevel})`;
-
   return (
     <div
       ref={containerRef}
@@ -459,8 +409,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
         width: "100%",
         display: "flex",
         flexDirection: "column",
-        maxWidth: "1280px",
-        margin: "0 auto",
+        backgroundColor: "#000",
       }}
       onMouseMove={handleMouseMoveControl}
       onMouseLeave={handleMouseLeave}
@@ -472,63 +421,44 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
           y={contextMenu.y}
           items={[
             {
-              icon: isPlaying ? "⏸️" : "▶️",
-              label: isPlaying ? "توقف استریم" : "شروع استریم",
-              onClick: () => {
-                console.log("Play/Pause button clicked");
-                handlePlayPause();
-              },
-            },
-            {
               icon: isFullscreen ? "⤓" : "⤢",
               label: isFullscreen ? "خروج از تمام صفحه" : "تمام صفحه",
-              onClick: () => {
-                console.log("Fullscreen button clicked");
-                toggleFullscreen();
-              },
+              onClick: toggleFullscreen,
             },
             {
               icon: "🔍➕",
               label: "بزرگنمایی",
               shortcut: "Ctrl+",
-              onClick: () => {
-                console.log("Zoom In button clicked");
-                handleZoomIn();
-              },
+              onClick: handleZoomIn,
             },
             {
               icon: "🔍➖",
               label: "کوچکنمایی",
               shortcut: "Ctrl-",
-              onClick: () => {
-                console.log("Zoom Out button clicked");
-                handleZoomOut();
-              },
+              onClick: handleZoomOut,
             },
             {
               icon: "🔄",
               label: "بازنشانی اندازه",
-              shortcut: "Ctrl+R",
-              onClick: () => {
-                console.log("Reset Zoom button clicked");
-                handleResetZoom();
-              },
+              shortcut: "Ctrl+0",
+              onClick: handleResetZoom,
             },
           ]}
           onClose={closeContextMenu}
         />
       )}
 
-      {/* Video Content - Main Area with 16:9 Aspect Ratio */}
+      {/* Video Content - Main Area */}
       <div
         ref={videoAreaRef}
         style={{
           position: "relative",
           width: "100%",
-          paddingTop: "56.25%",
-          background: "linear-gradient(45deg, #000000, #111827)",
+          flex: 1,
+          minHeight: 0,
+          background: "linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%)",
           overflow: "hidden",
-          cursor: zoomLevel > 1 ? (isDragging ? "grabbing" : "grab") : "context-menu",
+          cursor: zoomLevel > 1 ? (isDragging ? "grabbing" : "grab") : "default",
         }}
         onContextMenu={handleContextMenu}
         onDoubleClick={handleDoubleClick}
@@ -537,7 +467,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseLeave}
       >
-        {/* Grid Overlay */}
+        {/* Animated background grid */}
         <div
           style={{
             position: "absolute",
@@ -545,123 +475,190 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundImage: `linear-gradient(rgba(0, 100, 255, 0.1) 1px, transparent 1px),
-                           linear-gradient(90deg, rgba(0, 100, 255, 0.1) 1px, transparent 1px)`,
-            backgroundSize: "40px 40px",
-            pointerEvents: "none" as const,
+            backgroundImage: `linear-gradient(rgba(0, 212, 255, 0.05) 1px, transparent 1px),
+                           linear-gradient(90deg, rgba(0, 212, 255, 0.05) 1px, transparent 1px)`,
+            backgroundSize: "50px 50px",
+            pointerEvents: "none",
             zIndex: 1,
+            animation: "gridMove 20s linear infinite",
           }}
         />
 
-        {/* Image Container for Zoom/Pan */}
+        {/* Image Container - FIXED: Shows full video without cropping */}
         <div
           ref={imageContainerRef}
           style={{
             position: "absolute",
             top: 0,
             left: 0,
-            width: "100%",
-            height: "100%",
+            right: 0,
+            bottom: 0,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            transform: imageTransform,
-            transition: isDragging ? "none" : "transform 0.1s ease",
+            overflow: "hidden",
             zIndex: 2,
-            transformOrigin: "center center",
           }}
         >
-          {/* Loading */}
-          {isLoading && (
-            <div
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                zIndex: 10,
-                background: "rgba(0, 0, 0, 0.8)",
-                backdropFilter: "blur(8px)",
-              }}
-            >
-              <div style={{ textAlign: "center" }}>
-                <LoadingSpinner size="large" />
-                <p style={{ color: "#00d4ff", marginTop: "20px", fontSize: "1.1rem" }}>در حال اتصال به سرور تشخیص چهره...</p>
-              </div>
-            </div>
-          )}
-
-          {/* Video Image */}
-          {!isLoading && (
-            <img
-              ref={videoRef}
-              alt="Face Recognition AI Stream"
-              src={currentImage || placeholderImage}
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "contain",
-                display: "block",
-                opacity: imageError ? 0.3 : 1,
-                transition: "opacity 0.3s ease",
-                transform: `scale(${zoomLevel})`,
-                transformOrigin: "center center",
-              }}
-              onError={(e) => {
-                console.warn("Error loading video image");
-                setImageError(true);
-                e.currentTarget.src = placeholderImage;
-              }}
-              draggable={false}
-            />
-          )}
+          {/* Video Image - FIXED: Using contain to show full video without cropping corners */}
+          <img
+            ref={videoRef}
+            alt="Face Recognition AI Stream"
+            src={currentImage || placeholderImage}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "contain",
+              display: "block",
+              opacity: imageError ? 0.5 : 1,
+              transition: isDragging ? "none" : "transform 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1)",
+              transform: `scale(${zoomLevel}) translate(${panPosition.x}px, ${panPosition.y}px)`,
+              transformOrigin: "center center",
+              cursor: zoomLevel > 1 ? (isDragging ? "grabbing" : "grab") : "default",
+            }}
+            onError={(e) => {
+              console.warn("Error loading video image");
+              setImageError(true);
+              e.currentTarget.src = placeholderImage;
+            }}
+            draggable={false}
+          />
         </div>
 
+        {/* YOUR ORIGINAL LOADING STATE */}
+        {isLoading && (
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 10,
+              background: "rgba(0, 0, 0, 0.8)",
+              backdropFilter: "blur(8px)",
+            }}
+          >
+            <div style={{ textAlign: "center" }}>
+              <LoadingSpinner size="large" />
+              <p style={{ color: "#00d4ff", marginTop: "20px", fontSize: "1.1rem" }}>در حال اتصال به سرور تشخیص چهره...</p>
+            </div>
+          </div>
+        )}
+
+        {/* ERROR STATE */}
+        {!isLoading && error && (
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 10,
+              background: "rgba(0, 0, 0, 0.9)",
+              backdropFilter: "blur(16px)",
+            }}
+          >
+            <div
+              style={{
+                background: "linear-gradient(145deg, rgba(239, 68, 68, 0.15), rgba(0, 0, 0, 0.8))",
+                backdropFilter: "blur(20px)",
+                borderRadius: "32px",
+                padding: "40px 60px",
+                textAlign: "center",
+                border: "1px solid rgba(239, 68, 68, 0.3)",
+                boxShadow: "0 0 40px rgba(239, 68, 68, 0.2)",
+              }}
+            >
+              <div
+                style={{
+                  width: "80px",
+                  height: "80px",
+                  margin: "0 auto 20px",
+                  background: "linear-gradient(135deg, #ef4444, #dc2626)",
+                  borderRadius: "50%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "3rem",
+                }}
+              >
+                ⚠️
+              </div>
+              <h3 style={{ color: "#ef4444", fontSize: "1.5rem", fontWeight: "700", marginBottom: "12px" }}>خطا در اتصال</h3>
+              <p style={{ color: "#94a3b8", fontSize: "0.95rem", marginBottom: "25px" }}>{error || "مشکل در ارتباط با سرور تشخیص چهره"}</p>
+              <button
+                onClick={() => {
+                  if (onRetry) onRetry();
+                  setImageError(false);
+                }}
+                style={{
+                  background: "linear-gradient(135deg, #ef4444, #dc2626)",
+                  border: "none",
+                  borderRadius: "40px",
+                  padding: "12px 32px",
+                  color: "white",
+                  fontSize: "1rem",
+                  fontWeight: "600",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "10px",
+                  transition: "all 0.3s ease",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = "scale(1.05)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = "scale(1)";
+                }}
+              >
+                <span>⟳</span>
+                تلاش مجدد
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Connection Status Overlay - Draggable */}
-        {connectionStatus && (
+        {connectionStatus && !error && (
           <div
             ref={statusBoxRef}
             style={{
               position: "absolute",
               left: `${statusPosition.x}px`,
               top: `${statusPosition.y}px`,
-              background: "rgba(0, 0, 0, 0.7)",
+              background: "rgba(0, 0, 0, 0.75)",
+              backdropFilter: "blur(12px)",
               color: "white",
-              padding: "8px 16px",
-              borderRadius: "12px",
-              fontSize: "0.9rem",
-              backdropFilter: "blur(4px)",
-              border: isDraggingStatus ? "2px solid #00d4ff" : "1px solid rgba(255, 255, 255, 0.1)",
+              padding: "10px 18px",
+              borderRadius: "16px",
+              fontSize: "0.85rem",
+              border: isDraggingStatus ? "2px solid #00d4ff" : "1px solid rgba(255, 255, 255, 0.15)",
               zIndex: 3,
               display: "flex",
               alignItems: "center",
-              gap: "10px",
+              gap: "12px",
               cursor: isDraggingStatus ? "grabbing" : "grab",
               userSelect: "none",
-              boxShadow: isDraggingStatus ? "0 0 20px rgba(0, 212, 255, 0.5)" : "none",
-              transition: isDraggingStatus ? "none" : "box-shadow 0.2s ease",
+              boxShadow: isDraggingStatus ? "0 0 25px rgba(0, 212, 255, 0.4)" : "0 4px 15px rgba(0, 0, 0, 0.3)",
             }}
             onMouseDown={handleStatusMouseDown}
-            title="برای جابجایی drag کنید"
+            title="برای جابجایی کلیک و نگه دارید"
           >
-            {/* Drag handle indicator */}
-            {!isDraggingStatus && (
-              <div
-                style={{
-                  position: "absolute",
-                  top: "2px",
-                  right: "2px",
-                  fontSize: "0.6rem",
-                  color: "rgba(255,255,255,0.3)",
-                }}
-              >
-                ⋮⋮
-              </div>
-            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px", opacity: 0.5 }}>
+              <div style={{ width: "12px", height: "2px", background: "white", borderRadius: "1px" }} />
+              <div style={{ width: "12px", height: "2px", background: "white", borderRadius: "1px" }} />
+              <div style={{ width: "12px", height: "2px", background: "white", borderRadius: "1px" }} />
+            </div>
 
             <div
               style={{
@@ -669,13 +666,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
                 height: "10px",
                 borderRadius: "50%",
                 background: getStatusColor(),
-                animation: "pulse 2s infinite",
+                animation: connectionStatus.includes("در حال اتصال") ? "pulse 1s infinite" : "none",
               }}
             />
             <div>
               <div style={{ fontWeight: "600", color: getStatusColor() }}>{getStatusText()}</div>
               {fps > 0 && (
-                <div style={{ fontSize: "0.8rem", color: "#94a3b8", marginTop: "2px" }}>
+                <div style={{ fontSize: "0.7rem", color: "#94a3b8", marginTop: "2px" }}>
                   {fps} FPS • {frameCount.toLocaleString()} فریم
                 </div>
               )}
@@ -691,11 +688,11 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
               bottom: "80px",
               right: "15px",
               background: "rgba(0, 0, 0, 0.7)",
+              backdropFilter: "blur(8px)",
               color: "white",
-              padding: "6px 12px",
+              padding: "6px 14px",
               borderRadius: "20px",
               fontSize: "0.8rem",
-              backdropFilter: "blur(4px)",
               border: "1px solid rgba(0, 212, 255, 0.3)",
               zIndex: 3,
               display: "flex",
@@ -716,45 +713,16 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
               position: "absolute",
               top: "15px",
               right: "15px",
-              background: "rgba(139, 92, 246, 0.7)",
+              background: "rgba(139, 92, 246, 0.8)",
+              backdropFilter: "blur(8px)",
               color: "white",
               padding: "4px 12px",
               borderRadius: "20px",
-              fontSize: "0.8rem",
-              backdropFilter: "blur(4px)",
-              border: "1px solid rgba(255, 255, 255, 0.2)",
+              fontSize: "0.75rem",
               zIndex: 3,
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
             }}
           >
-            <span>⤢</span>
-            <span>حالت تمام صفحه</span>
-          </div>
-        )}
-
-        {/* Auto-retry indicator */}
-        {imageError && retryCount > 0 && (
-          <div
-            style={{
-              position: "absolute",
-              bottom: "20px",
-              left: "50%",
-              transform: "translateX(-50%)",
-              background: "rgba(255, 170, 0, 0.9)",
-              color: "white",
-              padding: "8px 16px",
-              borderRadius: "8px",
-              fontSize: "0.9rem",
-              zIndex: 3,
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-            }}
-          >
-            <span style={{ animation: "pulse 1s infinite" }}>⟳</span>
-            <span>تلاش مجدد برای دریافت تصویر... ({retryCount}/3)</span>
+            ⤢ تمام صفحه
           </div>
         )}
       </div>
@@ -762,9 +730,9 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
       {/* Bottom Controls Bar */}
       <div
         style={{
-          background: "linear-gradient(0deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.6) 100%)",
-          backdropFilter: "blur(10px)",
-          padding: "8px 16px",
+          background: "linear-gradient(0deg, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.7) 100%)",
+          backdropFilter: "blur(12px)",
+          padding: "10px 20px",
           borderTop: "1px solid rgba(255, 255, 255, 0.1)",
           display: "flex",
           justifyContent: "space-between",
@@ -776,76 +744,87 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
         onMouseEnter={() => setShowControls(true)}
         onMouseLeave={() => resetControlsTimeout()}
       >
-        {/* Left side - Status and Stats */}
+        {/* Left side - Stats */}
         <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-          {/* Live indicator */}
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <div
               style={{
                 width: "10px",
                 height: "10px",
                 borderRadius: "50%",
-                background: isPlaying ? "#ef4444" : "#6b7280",
-                animation: isPlaying ? "pulse 1s infinite" : "none",
-                boxShadow: isPlaying ? "0 0 10px #ef4444" : "none",
+                background: isPlaying && !error ? "#ef4444" : "#6b7280",
+                animation: isPlaying && !error ? "pulse 1s infinite" : "none",
+                boxShadow: isPlaying && !error ? "0 0 10px #ef4444" : "none",
               }}
             />
-            <span style={{ color: "#fff", fontSize: "0.85rem", fontWeight: "600" }}>{isPlaying ? "Live" : "Paused"}</span>
+            <span style={{ color: "#fff", fontSize: "0.85rem", fontWeight: "600" }}>{error ? "خطا" : isPlaying ? "Live" : "Paused"}</span>
           </div>
 
-          {/* FPS Counter */}
-          {fps > 0 && (
-            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-              <span style={{ color: "#00d4ff", fontSize: "0.85rem", fontWeight: "600" }}>{fps} FPS</span>
-            </div>
-          )}
+          {fps > 0 && !error && <span style={{ color: "#00d4ff", fontSize: "0.85rem", fontWeight: "600", fontFamily: "monospace" }}>{fps} FPS</span>}
 
-          {/* Frame Count */}
-          {frameCount > 0 && (
-            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-              <span style={{ color: "#94a3b8", fontSize: "0.8rem" }}>{frameCount.toLocaleString()} فریم</span>
-            </div>
-          )}
+          {frameCount > 0 && !error && <span style={{ color: "#94a3b8", fontSize: "0.8rem" }}>{frameCount.toLocaleString()} فریم</span>}
         </div>
 
-        {/* Center - Play/Pause Button */}
+        {/* Center - Play/Pause */}
         <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+          <span style={{ color: getStatusColor(), fontSize: "0.85rem", fontWeight: "500" }}>{error ? "قطع اتصال" : getStatusText()}</span>
+        </div>
+
+        {/* Right side buttons */}
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          {/* Reset button - FAR RIGHT */}
+          {zoomLevel > 1 && (
+            <button
+              onClick={handleResetZoom}
+              style={{
+                background: "rgba(0, 212, 255, 0.2)",
+                border: "1px solid rgba(0, 212, 255, 0.3)",
+                borderRadius: "8px",
+                padding: "8px 12px",
+                cursor: "pointer",
+                color: "#00d4ff",
+                fontSize: "0.8rem",
+                transition: "all 0.2s ease",
+              }}
+              title="بازنشانی (Ctrl+0)"
+            >
+              🔄 {Math.round(zoomLevel * 100)}%
+            </button>
+          )}
           <button
-            onClick={onTogglePlay}
+            onClick={handleZoomOut}
             style={{
-              background: "rgba(255, 255, 255, 0.15)",
+              background: "rgba(255, 255, 255, 0.1)",
               border: "none",
-              borderRadius: "50%",
-              width: "40px",
-              height: "40px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
+              borderRadius: "8px",
+              padding: "8px 12px",
               cursor: "pointer",
               color: "#fff",
-              fontSize: "1.2rem",
+              fontSize: "0.9rem",
               transition: "all 0.2s ease",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
             }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "rgba(255, 255, 255, 0.25)";
-              e.currentTarget.style.transform = "scale(1.1)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "rgba(255, 255, 255, 0.15)";
-              e.currentTarget.style.transform = "scale(1)";
-            }}
-            title={isPlaying ? "توقف" : "شروع"}
+            title="کوچک نمایی (Ctrl+-)"
           >
-            {isPlaying ? "⏸️" : "▶️"}
+            🔍−
           </button>
 
-          {/* Connection Status Text */}
-          <span style={{ color: getStatusColor(), fontSize: "0.85rem", fontWeight: "500" }}>{getStatusText()}</span>
-        </div>
+          <button
+            onClick={handleZoomIn}
+            style={{
+              background: "rgba(255, 255, 255, 0.1)",
+              border: "none",
+              borderRadius: "8px",
+              padding: "8px 12px",
+              cursor: "pointer",
+              color: "#fff",
+              fontSize: "0.9rem",
+              transition: "all 0.2s ease",
+            }}
+            title="بزرگ نمایی (Ctrl++)"
+          >
+            🔍+
+          </button>
 
-        {/* Right side - Fullscreen Button */}
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <button
             onClick={toggleFullscreen}
             style={{
@@ -860,41 +839,25 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({ isPlaying, onTogglePlay, conn
               color: "#fff",
               fontSize: "0.9rem",
               transition: "all 0.2s ease",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "rgba(255, 255, 255, 0.25)";
-              e.currentTarget.style.transform = "translateY(-1px)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "rgba(255, 255, 255, 0.15)";
-              e.currentTarget.style.transform = "translateY(0)";
             }}
             title={isFullscreen ? "خروج از تمام صفحه" : "تمام صفحه"}
           >
-            <span style={{ fontSize: "1.1rem" }}>{isFullscreen ? "⤓" : "⤢"}</span>
+            <span>{isFullscreen ? "⤓" : "⤢"}</span>
             <span>{isFullscreen ? "خروج" : "تمام صفحه"}</span>
           </button>
         </div>
       </div>
 
-      {/* Add animations */}
       <style>
         {`
           @keyframes pulse {
-            0%, 100% {
-              opacity: 1;
-              transform: scale(1);
-            }
-            50% {
-              opacity: 0.7;
-              transform: scale(0.95);
-            }
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.95); }
           }
-          
-          /* Optional: Add a subtle drag indicator on hover */
-          [title="برای جابجایی drag کنید"]:hover {
-            border-color: #00d4ff !important;
+
+          @keyframes gridMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 50px 50px; }
           }
         `}
       </style>

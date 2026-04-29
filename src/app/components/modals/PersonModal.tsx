@@ -100,7 +100,7 @@
 //   },
 // } as const;
 
-// const PersonModal: React.FC<PersonModalProps> = ({ isOpen, onClose, onSubmit, mode, initialData, baseUrl = "http://192.168.10.1:9000", isLogMode = false, selectedLogId = null }) => {
+// const PersonModal: React.FC<PersonModalProps> = ({ isOpen, onClose, onSubmit, mode, initialData, baseUrl = "http://192.168.10.13:9000", isLogMode = false, selectedLogId = null }) => {
 //   const { theme } = useTheme();
 //   const isDark = theme === "dark";
 
@@ -1522,7 +1522,7 @@ const TUNING: TuningConfig = {
   },
 } as const;
 
-const PersonModal: React.FC<PersonModalProps> = ({ isOpen, onClose, onSubmit, mode, initialData, baseUrl = "http://192.168.10.1:9000", isLogMode = false, selectedLogId = null }) => {
+const PersonModal: React.FC<PersonModalProps> = ({ isOpen, onClose, onSubmit, mode, initialData, baseUrl = "http://192.168.10.13:9000", isLogMode = false, selectedLogId = null }) => {
   const { theme } = useTheme();
   const isDark = theme === "dark";
 

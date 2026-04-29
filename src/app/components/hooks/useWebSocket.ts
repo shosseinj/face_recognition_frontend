@@ -1,7 +1,7 @@
 // // src/app/components/hooks/useWebSocket.ts
 // import { useState, useCallback, useRef, useEffect } from "react";
 
-// const AI_WS_URL = "ws://192.168.10.1:9000/ws/video";
+// const AI_WS_URL = "ws://192.168.10.13:9000/ws/video";
 
 // // Define types for detection data with all fields
 // type DetectionLog = {
@@ -154,7 +154,7 @@
 //   const startStream = useCallback(async () => {
 //     try {
 //       setConnectionStatus("در حال شروع استریم...");
-//       const response = await fetch("http://192.168.10.1:9000/api/v1/stream/start", {
+//       const response = await fetch("http://192.168.10.13:9000/api/v1/stream/start", {
 //         method: "POST",
 //         headers: { "Content-Type": "application/json" },
 //       });
@@ -180,7 +180,7 @@
 //   const stopStream = useCallback(async () => {
 //     try {
 //       setConnectionStatus("در حال توقف...");
-//       const response = await fetch("http://192.168.10.1:9000/api/v1/stream/stop", {
+//       const response = await fetch("http://192.168.10.13:9000/api/v1/stream/stop", {
 //         method: "POST",
 //         headers: { "Content-Type": "application/json" },
 //       });
@@ -198,7 +198,7 @@
 
 //   const getStreamStatus = useCallback(async () => {
 //     try {
-//       const response = await fetch("http://192.168.10.1:9000/api/v1/stream/status");
+//       const response = await fetch("http://192.168.10.13:9000/api/v1/stream/status");
 
 //       if (!response.ok) {
 //         throw new Error(`Failed to get status: ${response.status}`);
@@ -246,7 +246,7 @@
 // src/app/components/hooks/useWebSocket.ts
 import { useState, useCallback, useRef, useEffect } from "react";
 
-const AI_WS_URL = "ws://192.168.10.1:9000/ws/video";
+const AI_WS_URL = "ws://192.168.10.13:9000/ws/video";
 
 // Define types for detection data with all fields
 type DetectionLog = {

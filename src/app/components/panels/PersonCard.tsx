@@ -24,9 +24,10 @@ type PersonCardProps = {
   onShowImage?: (imageUrl: string, personName: string) => void;
   onShowVideo?: (videoUrl: string, personName: string) => void;
   imageWidth?: number;
+  scale?: number;
 };
 
-const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHovered = false, onClick, onShowImage, onShowVideo, imageWidth }) => {
+const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHovered = false, onClick, onShowImage, onShowVideo, imageWidth = 80, scale = 1 }) => {
   const router = useRouter();
   const { theme } = useTheme();
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -43,10 +44,11 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
   });
 
   const cardRef = useRef<HTMLDivElement>(null);
-
   const hovered = isHovered || localHovered;
 
-  // Format time
+  // Scale the card height - slightly taller for full names
+  const CARD_HEIGHT = 100 * scale;
+
   const formatTime = (timeString: string) => {
     try {
       const date = new Date(timeString);
@@ -59,7 +61,6 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
     }
   };
 
-  // Handle right click
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -74,7 +75,6 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
     });
   };
 
-  // Handle click outside to close context menu
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
@@ -99,7 +99,6 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
     };
   }, [contextMenu]);
 
-  // Handle menu actions
   const handleShowImage = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (onShowImage && person.face_image_url) {
@@ -120,7 +119,6 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
     setContextMenu({ ...contextMenu, visible: false });
   };
 
-  // Handle normal click
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -140,7 +138,6 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
 
   const isClickable = true;
 
-  // Enhanced glass morphism styles
   const getGlassStyle = () => {
     if (theme === "dark") {
       return {
@@ -150,7 +147,6 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
         boxShadow: hovered ? "0 15px 35px -10px rgba(0, 212, 255, 0.3), 0 0 0 1px rgba(0, 212, 255, 0.2) inset" : "0 10px 25px -10px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05) inset",
       };
     }
-    // Light mode glass
     return {
       background: hovered ? "linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(245, 250, 255, 0.95))" : "linear-gradient(145deg, rgba(255, 255, 255, 0.9), rgba(250, 252, 255, 0.85))",
       backdropFilter: "blur(12px)",
@@ -161,16 +157,14 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
 
   const glassStyle = getGlassStyle();
 
-  // Reset image state
   useEffect(() => {
     setImageLoaded(false);
     setImageError(false);
   }, [person.face_image_url]);
 
-  // Display name
+  // Display full name without truncation
   const displayName = person.full_name || (person.person === "Unknown" || person.person === "ناشناس" ? "مهمان ناشناس" : person.person);
 
-  // Get confidence color
   const getConfidenceColor = () => {
     if (person.confidence > 0.7) return "#10b981";
     if (person.confidence > 0.4) return "#f59e0b";
@@ -189,33 +183,34 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
           cursor: isClickable ? "context-menu" : "default",
           position: "relative",
           overflow: "hidden",
-          height: "90px",
+          height: `${CARD_HEIGHT}px`,
           display: "flex",
           alignItems: "center",
           transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
           direction: "rtl",
-          borderRadius: "16px",
+          borderRadius: `${16 * scale}px`,
           ...glassStyle,
-          transform: hovered ? "translateY(-2px)" : "translateY(0)",
+          transform: hovered ? `translateY(-${2 * scale}px)` : "translateY(0)",
         }}
       >
-        {/* Right-click indicator (subtle) */}
+        {/* Right-click indicator - now positioned at bottom right corner */}
         {hovered && (
           <div
             style={{
               position: "absolute",
-              bottom: "4px",
-              left: "8px",
-              fontSize: "0.6rem",
-              color: theme === "dark" ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.3)",
-              background: theme === "dark" ? "rgba(0,0,0,0.3)" : "rgba(255,255,255,0.3)",
-              padding: "2px 6px",
-              borderRadius: "12px",
+              bottom: `${4 * scale}px`,
+              right: `${8 * scale}px`,
+              fontSize: `${0.55 * scale}rem`,
+              color: theme === "dark" ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.4)",
+              background: theme === "dark" ? "rgba(0,0,0,0.5)" : "rgba(255,255,255,0.5)",
+              padding: `${2 * scale}px ${6 * scale}px`,
+              borderRadius: `${12 * scale}px`,
               backdropFilter: "blur(4px)",
               zIndex: 5,
+              pointerEvents: "none",
             }}
           >
-            کلیک راست ⬇️
+            ⋮ راست کلیک
           </div>
         )}
 
@@ -237,7 +232,7 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
         <div
           style={{
             position: "relative",
-            width: `${imageWidth || 80}px`,
+            width: `${imageWidth}px`,
             height: "100%",
             background: theme === "dark" ? "linear-gradient(145deg, rgba(0,212,255,0.15), rgba(0,0,0,0.3))" : "linear-gradient(145deg, rgba(59,130,246,0.15), rgba(255,255,255,0.3))",
             display: "flex",
@@ -270,7 +265,6 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
                 }}
               />
 
-              {/* Loading overlay */}
               {!imageLoaded && (
                 <div
                   style={{
@@ -289,10 +283,10 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
                 >
                   <div
                     style={{
-                      width: "24px",
-                      height: "24px",
-                      border: `2px solid ${theme === "dark" ? "#00d4ff" : "#3b82f6"}`,
-                      borderTop: "2px solid transparent",
+                      width: `${24 * scale}px`,
+                      height: `${24 * scale}px`,
+                      border: `${2 * scale}px solid ${theme === "dark" ? "#00d4ff" : "#3b82f6"}`,
+                      borderTop: `${2 * scale}px solid transparent`,
                       borderRadius: "50%",
                       animation: "spin 1s linear infinite",
                     }}
@@ -303,11 +297,11 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
           ) : (
             <div
               style={{
-                fontSize: "2.5rem",
+                fontSize: `${2.5 * scale}rem`,
                 filter: "drop-shadow(0 4px 6px rgba(0,0,0,0.2))",
                 opacity: hovered ? 1 : 0.8,
                 transition: "all 0.3s ease",
-                transform: hovered ? "scale(1.1)" : "scale(1)",
+                transform: hovered ? `scale(1.1)` : "scale(1)",
                 textShadow: theme === "dark" ? "0 0 10px rgba(0,212,255,0.3)" : "0 0 10px rgba(59,130,246,0.3)",
               }}
             >
@@ -316,12 +310,12 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
           )}
         </div>
 
-        {/* Person Info */}
+        {/* Person Info - Now with flexible layout for full names */}
         <div
           style={{
             flex: 1,
             minWidth: 0,
-            padding: "12px 16px",
+            padding: `${8 * scale}px ${12 * scale}px`,
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
@@ -334,72 +328,87 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
             style={{
               display: "flex",
               flexDirection: "column",
-              gap: "8px",
+              gap: `${6 * scale}px`,
               width: "100%",
             }}
           >
-            {/* Person name */}
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <h4
-                style={{
-                  fontWeight: "700",
-                  fontSize: "0.95rem",
-                  color: theme === "dark" ? "#ffffff" : "#1e293b",
-                  margin: 0,
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  lineHeight: "1.3",
-                  textAlign: "right",
-                  flex: 1,
-                  textShadow: theme === "dark" ? "0 2px 4px rgba(0,0,0,0.3)" : "0 1px 2px rgba(0,0,0,0.05)",
-                }}
-              >
-                {displayName}
-              </h4>
-
-              {/* Click indicator on hover */}
-              {hovered && isClickable && (
-                <span
-                  style={{
-                    fontSize: "0.65rem",
-                    color: theme === "dark" ? "#00d4ff" : "#3b82f6",
-                    marginRight: "8px",
-                    animation: "pulse 1.5s infinite",
-                    fontWeight: "600",
-                    background: theme === "dark" ? "rgba(0,212,255,0.1)" : "rgba(59,130,246,0.1)",
-                    backdropFilter: "blur(4px)",
-                    padding: "2px 8px",
-                    borderRadius: "20px",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  کلیک کنید ←
-                </span>
-              )}
-            </div>
-
-            {/* Bottom info */}
+            {/* Person name - Full name with proper text handling */}
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                gap: "6px",
+                gap: `${8 * scale}px`,
               }}
             >
-              {/* Time with glass effect */}
+              <h4
+                style={{
+                  fontWeight: "700",
+                  fontSize: `${0.9 * scale}rem`,
+                  color: theme === "dark" ? "#ffffff" : "#1e293b",
+                  margin: 0,
+                  lineHeight: 1.3,
+                  textAlign: "right",
+                  flex: 1,
+                  textShadow: theme === "dark" ? "0 2px 4px rgba(0,0,0,0.3)" : "0 1px 2px rgba(0,0,0,0.05)",
+                  wordBreak: "break-word",
+                  overflowWrap: "break-word",
+                }}
+              >
+                {displayName}
+              </h4>
+
+              {/* Click indicator - Now as a badge on the right side without hiding text */}
+              {hovered && isClickable && (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: `${4 * scale}px`,
+                    background: theme === "dark" ? "rgba(0,212,255,0.15)" : "rgba(59,130,246,0.15)",
+                    backdropFilter: "blur(4px)",
+                    padding: `${3 * scale}px ${10 * scale}px`,
+                    borderRadius: `${20 * scale}px`,
+                    border: `1px solid ${theme === "dark" ? "rgba(0,212,255,0.3)" : "rgba(59,130,246,0.3)"}`,
+                    animation: "pulse 1.5s infinite",
+                    flexShrink: 0,
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: `${0.7 * scale}rem`,
+                      color: theme === "dark" ? "#00d4ff" : "#3b82f6",
+                      fontWeight: "600",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    کلیک کنید
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Bottom info - Time and Confidence */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: `${6 * scale}px`,
+              }}
+            >
+              {/* Time */}
               <span
                 style={{
-                  fontSize: "0.7rem",
+                  fontSize: `${0.65 * scale}rem`,
                   color: theme === "dark" ? "#00d4ff" : "#3b82f6",
                   fontWeight: "600",
                   direction: "ltr",
                   fontFamily: "'JetBrains Mono', monospace, Tahoma",
                   background: theme === "dark" ? "rgba(0,212,255,0.1)" : "rgba(59,130,246,0.1)",
                   backdropFilter: "blur(4px)",
-                  padding: "3px 10px",
-                  borderRadius: "20px",
+                  padding: `${3 * scale}px ${10 * scale}px`,
+                  borderRadius: `${20 * scale}px`,
                   display: "inline-block",
                   border: theme === "dark" ? "1px solid rgba(0,212,255,0.2)" : "1px solid rgba(59,130,246,0.2)",
                 }}
@@ -409,13 +418,13 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
 
               {/* Confidence with progress bar */}
               {person.confidence > 0 && (
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: `${6 * scale}px` }}>
                   <div
                     style={{
-                      width: "50px",
-                      height: "4px",
+                      width: `${50 * scale}px`,
+                      height: `${4 * scale}px`,
                       background: theme === "dark" ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)",
-                      borderRadius: "2px",
+                      borderRadius: `${2 * scale}px`,
                       overflow: "hidden",
                       backdropFilter: "blur(2px)",
                     }}
@@ -425,18 +434,18 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
                         width: `${person.confidence * 100}%`,
                         height: "100%",
                         background: getConfidenceColor(),
-                        borderRadius: "2px",
+                        borderRadius: `${2 * scale}px`,
                         transition: "width 0.3s ease",
-                        boxShadow: `0 0 8px ${getConfidenceColor()}`,
+                        boxShadow: `0 0 ${8 * scale}px ${getConfidenceColor()}`,
                       }}
                     />
                   </div>
                   <span
                     style={{
-                      fontSize: "0.7rem",
+                      fontSize: `${0.65 * scale}rem`,
                       fontWeight: "700",
                       color: getConfidenceColor(),
-                      minWidth: "35px",
+                      minWidth: `${35 * scale}px`,
                       textShadow: theme === "dark" ? "0 2px 4px rgba(0,0,0,0.3)" : "none",
                     }}
                   >
@@ -452,14 +461,14 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
         <div
           style={{
             position: "absolute",
-            top: "8px",
-            right: "8px",
-            width: "8px",
-            height: "8px",
+            top: `${8 * scale}px`,
+            right: `${8 * scale}px`,
+            width: `${8 * scale}px`,
+            height: `${8 * scale}px`,
             borderRadius: "50%",
             background: getConfidenceColor(),
             zIndex: 3,
-            boxShadow: `0 0 15px ${getConfidenceColor()}`,
+            boxShadow: `0 0 ${15 * scale}px ${getConfidenceColor()}`,
             animation: hovered ? "pulseGlow 1s infinite" : "none",
             border: "1px solid rgba(255,255,255,0.3)",
           }}
@@ -475,8 +484,8 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
                 left: 0,
                 right: 0,
                 bottom: 0,
-                borderRadius: "16px",
-                border: `2px solid ${theme === "dark" ? "#00d4ff" : "#3b82f6"}`,
+                borderRadius: `${16 * scale}px`,
+                border: `${2 * scale}px solid ${theme === "dark" ? "#00d4ff" : "#3b82f6"}`,
                 opacity: 0.3,
                 animation: "borderPulse 1.5s infinite",
                 pointerEvents: "none",
@@ -486,13 +495,13 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
             <div
               style={{
                 position: "absolute",
-                top: -2,
-                left: -2,
-                right: -2,
-                bottom: -2,
-                borderRadius: "18px",
+                top: `${-2 * scale}px`,
+                left: `${-2 * scale}px`,
+                right: `${-2 * scale}px`,
+                bottom: `${-2 * scale}px`,
+                borderRadius: `${18 * scale}px`,
                 background: theme === "dark" ? "linear-gradient(145deg, rgba(0,212,255,0.2), rgba(139,92,246,0.2))" : "linear-gradient(145deg, rgba(59,130,246,0.2), rgba(139,92,246,0.2))",
-                filter: "blur(8px)",
+                filter: `blur(${8 * scale}px)`,
                 zIndex: -1,
                 opacity: 0.5,
                 animation: "glowPulse 2s infinite",
@@ -513,24 +522,11 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
               label: "نمایش تصویر بزرگ",
               onClick: () => {
                 console.log("========== IMAGE BUTTON CLICKED ==========");
-                console.log("1. Image button clicked for person:", person.person);
-                console.log("2. Person ID:", person.id);
-                console.log("3. Face image URL:", person.face_image_url);
-                console.log("4. onShowImage exists:", !!onShowImage);
-
                 if (onShowImage && person.face_image_url) {
-                  console.log("5. Calling onShowImage with:", {
-                    url: person.face_image_url,
-                    name: person.full_name || person.person,
-                  });
                   onShowImage(person.face_image_url, person.full_name || person.person);
                 } else if (!person.face_image_url) {
-                  console.log("❌ No image URL available");
                   alert("تصویری برای نمایش وجود ندارد");
-                } else {
-                  console.log("❌ onShowImage is undefined!");
                 }
-
                 setContextMenu({ ...contextMenu, visible: false });
               },
             },
@@ -539,24 +535,11 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
               label: "نمایش ویدیو",
               onClick: () => {
                 console.log("========== VIDEO BUTTON CLICKED ==========");
-                console.log("1. Video button clicked for person:", person.person);
-                console.log("2. Person ID:", person.id);
-                console.log("3. Video URL:", person.video_url);
-                console.log("4. onShowVideo exists:", !!onShowVideo);
-
                 if (onShowVideo && person.video_url) {
-                  console.log("5. Calling onShowVideo with:", {
-                    url: person.video_url,
-                    name: person.full_name || person.person,
-                  });
                   onShowVideo(person.video_url, person.full_name || person.person);
                 } else if (!person.video_url) {
-                  console.log("❌ No video URL available");
                   alert("ویدیویی برای این تشخیص وجود ندارد");
-                } else {
-                  console.log("❌ onShowVideo is undefined!");
                 }
-
                 setContextMenu({ ...contextMenu, visible: false });
               },
             },
@@ -581,9 +564,11 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
         @keyframes pulse {
           0%, 100% {
             opacity: 1;
+            transform: scale(1);
           }
           50% {
-            opacity: 0.7;
+            opacity: 0.8;
+            transform: scale(1.05);
           }
         }
 
@@ -591,12 +576,12 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
           0%, 100% {
             opacity: 1;
             transform: scale(1);
-            box-shadow: 0 0 15px ${getConfidenceColor()};
+            box-shadow: 0 0 ${15 * scale}px ${getConfidenceColor()};
           }
           50% {
             opacity: 0.7;
             transform: scale(1.3);
-            box-shadow: 0 0 25px ${getConfidenceColor()};
+            box-shadow: 0 0 ${25 * scale}px ${getConfidenceColor()};
           }
         }
 
@@ -614,22 +599,11 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
         @keyframes glowPulse {
           0%, 100% {
             opacity: 0.3;
-            filter: blur(8px);
+            filter: blur(${8 * scale}px);
           }
           50% {
             opacity: 0.6;
-            filter: blur(12px);
-          }
-        }
-
-        @keyframes fadeInScale {
-          from {
-            opacity: 0;
-            transform: scale(0.95);
-          }
-          to {
-            opacity: 1;
-            transform: scale(1);
+            filter: blur(${12 * scale}px);
           }
         }
       `}</style>

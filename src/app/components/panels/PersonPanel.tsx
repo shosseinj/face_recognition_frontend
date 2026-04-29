@@ -29,9 +29,23 @@ type PersonPanelProps = {
   maxVisibleCards?: number;
   height?: number | string;
   imageWidth?: number;
+  scale?: number; // NEW: scale factor for compact mode
 };
 
-const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isLoading, error, onRefresh, onPersonClick, emptyMessage = "در حال اسکن...", maxVisibleCards = 4, height = "100%", imageWidth }) => {
+const PersonPanel: React.FC<PersonPanelProps> = ({
+  title,
+  subtitle,
+  persons,
+  isLoading,
+  error,
+  onRefresh,
+  onPersonClick,
+  emptyMessage = "در حال اسکن...",
+  maxVisibleCards = 4,
+  height = "100%",
+  imageWidth,
+  scale = 1, // NEW: default scale 1 (original size)
+}) => {
   const { theme } = useTheme();
   const [localPersons, setLocalPersons] = useState(persons);
   const [isSilentLoading, setIsSilentLoading] = useState(false);
@@ -39,6 +53,12 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
   const contentRef = useRef<HTMLDivElement>(null);
+
+  // Scale-dependent dimensions
+  const HEADER_HEIGHT = 80 * scale;
+  const FOOTER_HEIGHT = 45 * scale;
+  const CARD_HEIGHT = 95 * scale;
+  const GAP = 8 * scale;
 
   useEffect(() => {
     if (persons.length === 0 && localPersons.length === 0) {
@@ -75,9 +95,9 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
     // Create a full URL if it's a relative path
     let fullUrl = imageUrl;
     if (imageUrl.startsWith("/")) {
-      fullUrl = `http://192.168.10.1:9000${imageUrl}`;
+      fullUrl = `http://192.168.10.13:9000${imageUrl}`;
     } else if (!imageUrl.startsWith("http") && !imageUrl.startsWith("data:")) {
-      fullUrl = `http://192.168.10.1:9000/${imageUrl}`;
+      fullUrl = `http://192.168.10.13:9000/${imageUrl}`;
     }
 
     console.log("Full image URL:", fullUrl);
@@ -95,29 +115,21 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
       return;
     }
 
-    // Create a full URL if it's a relative path
     let fullUrl = videoUrl;
     if (videoUrl.startsWith("/")) {
-      fullUrl = `http://192.168.10.1:9000${videoUrl}`;
+      fullUrl = `http://192.168.10.13:9000${videoUrl}`;
     } else if (!videoUrl.startsWith("http")) {
-      fullUrl = `http://192.168.10.1:9000/${videoUrl}`;
+      fullUrl = `http://192.168.10.13:9000/${videoUrl}`;
     }
 
     console.log("Full video URL:", fullUrl);
     window.open(fullUrl, "_blank");
   };
 
-  // Close image viewer
   const handleCloseImage = () => {
     setSelectedImage(null);
   };
 
-  const HEADER_HEIGHT = 80;
-  const FOOTER_HEIGHT = 45;
-  const CARD_HEIGHT = 95;
-  const GAP = 8;
-
-  // Enhanced glass morphism styles
   const glassStyle = {
     background: theme === "dark" ? "linear-gradient(145deg, rgba(16, 18, 27, 0.95), rgba(20, 22, 35, 0.9))" : "linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(248, 250, 255, 0.9))",
     backdropFilter: "blur(20px)",
@@ -135,12 +147,15 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
     danger: "#ef4444",
   };
 
+  // Calculate scaled image width
+  const scaledImageWidth = imageWidth ? imageWidth * scale : 80 * scale;
+
   return (
     <>
       <div
         style={{
           ...glassStyle,
-          borderRadius: "24px",
+          borderRadius: `${24 * scale}px`,
           height: height,
           width: "100%",
           display: "flex",
@@ -158,7 +173,7 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
             top: 0,
             left: 0,
             right: 0,
-            height: "2px",
+            height: `${2 * scale}px`,
             background: theme === "dark" ? "linear-gradient(90deg, transparent, #00d4ff, #a855f7, #00d4ff, transparent)" : "linear-gradient(90deg, transparent, #3b82f6, #7c3aed, #3b82f6, transparent)",
             backgroundSize: "200% 100%",
             animation: "borderFlow 3s linear infinite",
@@ -171,13 +186,13 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
           <div
             style={{
               position: "absolute",
-              top: "10px",
-              right: "10px",
-              width: "8px",
-              height: "8px",
+              top: `${10 * scale}px`,
+              right: `${10 * scale}px`,
+              width: `${8 * scale}px`,
+              height: `${8 * scale}px`,
               borderRadius: "50%",
               background: textColors.accent,
-              boxShadow: `0 0 10px ${textColors.accent}`,
+              boxShadow: `0 0 ${10 * scale}px ${textColors.accent}`,
               animation: "pulseGlow 1.5s infinite",
               zIndex: 20,
             }}
@@ -188,7 +203,7 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
         <div
           style={{
             background: theme === "dark" ? "linear-gradient(180deg, rgba(0, 212, 255, 0.1) 0%, transparent 100%)" : "linear-gradient(180deg, rgba(59, 130, 246, 0.1) 0%, transparent 100%)",
-            padding: "18px 20px",
+            padding: `${18 * scale}px ${20 * scale}px`,
             borderBottom: theme === "dark" ? "1px solid rgba(0, 212, 255, 0.15)" : "1px solid rgba(59, 130, 246, 0.15)",
             textAlign: "center" as const,
             height: `${HEADER_HEIGHT}px`,
@@ -201,11 +216,11 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
         >
           <h3
             style={{
-              fontSize: "1.3rem",
+              fontSize: `${1.3 * scale}rem`,
               fontWeight: "700",
-              marginBottom: "4px",
+              marginBottom: `${4 * scale}px`,
               color: textColors.accent,
-              lineHeight: "1.2",
+              lineHeight: 1.2,
               textShadow: theme === "dark" ? "0 0 10px rgba(0, 212, 255, 0.3)" : "0 2px 4px rgba(59, 130, 246, 0.2)",
             }}
           >
@@ -213,10 +228,10 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
           </h3>
           <p
             style={{
-              fontSize: "0.75rem",
+              fontSize: `${0.75 * scale}rem`,
               color: textColors.secondary,
-              lineHeight: "1.2",
-              letterSpacing: "0.3px",
+              lineHeight: 1.2,
+              letterSpacing: `${0.3 * scale}px`,
             }}
           >
             {subtitle}
@@ -226,23 +241,23 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
           <div
             style={{
               position: "absolute",
-              left: "16px",
+              left: `${16 * scale}px`,
               top: "50%",
               transform: "translateY(-50%)",
               display: "flex",
               alignItems: "center",
-              gap: "6px",
+              gap: `${6 * scale}px`,
               background: theme === "dark" ? "rgba(16, 18, 27, 0.6)" : "rgba(255, 255, 255, 0.6)",
-              padding: "4px 10px",
-              borderRadius: "30px",
+              padding: `${4 * scale}px ${10 * scale}px`,
+              borderRadius: `${30 * scale}px`,
               border: theme === "dark" ? "1px solid rgba(16, 185, 129, 0.3)" : "1px solid rgba(16, 185, 129, 0.3)",
               backdropFilter: "blur(4px)",
             }}
           >
             <div
               style={{
-                width: "8px",
-                height: "8px",
+                width: `${8 * scale}px`,
+                height: `${8 * scale}px`,
                 borderRadius: "50%",
                 background: textColors.success,
                 animation: "pulseLive 1.5s infinite",
@@ -250,10 +265,10 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
             />
             <span
               style={{
-                fontSize: "0.65rem",
+                fontSize: `${0.65 * scale}rem`,
                 color: textColors.success,
                 fontWeight: "700",
-                letterSpacing: "0.5px",
+                letterSpacing: `${0.5 * scale}px`,
               }}
             >
               LIVE
@@ -264,18 +279,18 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
           <div
             style={{
               position: "absolute",
-              right: "16px",
+              right: `${16 * scale}px`,
               top: "50%",
               transform: "translateY(-50%)",
               background: textColors.accentLight,
-              padding: "4px 12px",
-              borderRadius: "30px",
+              padding: `${4 * scale}px ${12 * scale}px`,
+              borderRadius: `${30 * scale}px`,
               border: `1px solid ${textColors.accent}40`,
             }}
           >
             <span
               style={{
-                fontSize: "0.75rem",
+                fontSize: `${0.75 * scale}rem`,
                 fontWeight: "700",
                 color: textColors.accent,
               }}
@@ -292,7 +307,7 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
             flex: 1,
             overflowY: "auto",
             overflowX: "hidden",
-            padding: "16px",
+            padding: `${16 * scale}px`,
             display: "flex",
             flexDirection: "column",
             gap: `${GAP}px`,
@@ -305,7 +320,6 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
           }}
         >
           {isLoading && localPersons.length === 0 ? (
-            // Loading skeletons
             Array.from({ length: Math.min(4, maxVisibleCards) }).map((_, index) => (
               <div
                 key={`loading-${index}`}
@@ -313,8 +327,8 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
                   background: theme === "dark" ? "linear-gradient(90deg, rgba(255,255,255,0.03), rgba(0,212,255,0.05), rgba(255,255,255,0.03))" : "linear-gradient(90deg, rgba(0,0,0,0.02), rgba(59,130,246,0.05), rgba(0,0,0,0.02))",
                   backgroundSize: "200% 100%",
                   animation: "shimmer 1.5s infinite",
-                  borderRadius: "16px",
-                  padding: "12px",
+                  borderRadius: `${16 * scale}px`,
+                  padding: `${12 * scale}px`,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -326,32 +340,31 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
               </div>
             ))
           ) : error ? (
-            // Error state
             <div
               style={{
-                padding: "30px",
+                padding: `${30 * scale}px`,
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
                 height: "100%",
-                minHeight: "250px",
+                minHeight: `${250 * scale}px`,
                 background: theme === "dark" ? "rgba(239, 68, 68, 0.05)" : "rgba(239, 68, 68, 0.03)",
-                borderRadius: "20px",
+                borderRadius: `${20 * scale}px`,
                 border: `1px solid ${textColors.danger}30`,
               }}
             >
               <div
                 style={{
-                  width: "60px",
-                  height: "60px",
-                  borderRadius: "30px",
+                  width: `${60 * scale}px`,
+                  height: `${60 * scale}px`,
+                  borderRadius: `${30 * scale}px`,
                   background: `${textColors.danger}20`,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  marginBottom: "15px",
-                  fontSize: "2rem",
+                  marginBottom: `${15 * scale}px`,
+                  fontSize: `${2 * scale}rem`,
                   animation: "shake 0.5s ease-in-out",
                 }}
               >
@@ -360,7 +373,6 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
               <ErrorDisplay message={error} onRetry={onRefresh} type="error" />
             </div>
           ) : localPersons.length > 0 ? (
-            // Person cards with context menu handlers
             localPersons.map((person, index) => (
               <div
                 key={person.id}
@@ -368,62 +380,60 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
                 onMouseLeave={() => setHoveredCard(null)}
                 style={{
                   transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                  transform: isSilentLoading ? "translateX(2px)" : hoveredCard === person.id ? "scale(1.02) translateY(-2px)" : "translateX(0)",
+                  transform: isSilentLoading ? "translateX(2px)" : hoveredCard === person.id ? `scale(1.02) translateY(-${2 * scale}px)` : "translateX(0)",
                   opacity: isSilentLoading ? 0.98 : 1,
                   flexShrink: 0,
                   position: "relative" as const,
                   zIndex: hoveredCard === person.id ? 10 : 1,
                 }}
               >
-                {/* New item indicator */}
                 {index === 0 && !isSilentLoading && (
                   <div
                     style={{
                       position: "absolute",
-                      top: "-4px",
-                      right: "10px",
+                      top: `${-4 * scale}px`,
+                      right: `${10 * scale}px`,
                       background: textColors.accent,
                       color: theme === "dark" ? "#000" : "#fff",
-                      fontSize: "0.6rem",
+                      fontSize: `${0.6 * scale}rem`,
                       fontWeight: "700",
-                      padding: "2px 8px",
-                      borderRadius: "20px",
+                      padding: `${2 * scale}px ${8 * scale}px`,
+                      borderRadius: `${20 * scale}px`,
                       zIndex: 20,
-                      boxShadow: `0 2px 8px ${textColors.accent}`,
+                      boxShadow: `0 ${2 * scale}px ${8 * scale}px ${textColors.accent}`,
                       animation: "slideIn 0.3s ease-out",
                     }}
                   >
                     جدید
                   </div>
                 )}
-                <PersonCard person={person} isLatest={index === 0} onClick={onPersonClick} isHovered={hoveredCard === person.id} onShowImage={handleShowImage} onShowVideo={handleShowVideo} imageWidth={imageWidth} />
+                <PersonCard person={person} isLatest={index === 0} onClick={onPersonClick} isHovered={hoveredCard === person.id} onShowImage={handleShowImage} onShowVideo={handleShowVideo} imageWidth={scaledImageWidth} scale={scale} />
               </div>
             ))
           ) : (
-            // Empty state
             <div
               style={{
                 background: theme === "dark" ? "linear-gradient(145deg, rgba(255,255,255,0.02), rgba(0,212,255,0.02))" : "linear-gradient(145deg, rgba(0,0,0,0.02), rgba(59,130,246,0.02))",
-                borderRadius: "20px",
-                padding: "30px 20px",
+                borderRadius: `${20 * scale}px`,
+                padding: `${30 * scale}px ${20 * scale}px`,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 height: "100%",
-                minHeight: "250px",
+                minHeight: `${250 * scale}px`,
                 border: `2px dashed ${textColors.accent}30`,
                 color: textColors.secondary,
-                fontSize: "0.9rem",
+                fontSize: `${0.9 * scale}rem`,
                 textAlign: "center" as const,
                 animation: "pulse 3s infinite",
               }}
             >
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "15px" }}>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: `${15 * scale}px` }}>
                 <div
                   style={{
-                    width: "70px",
-                    height: "70px",
-                    borderRadius: "35px",
+                    width: `${70 * scale}px`,
+                    height: `${70 * scale}px`,
+                    borderRadius: `${35 * scale}px`,
                     background: textColors.accentLight,
                     display: "flex",
                     alignItems: "center",
@@ -432,10 +442,10 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
                     border: `1px solid ${textColors.accent}30`,
                   }}
                 >
-                  <span style={{ fontSize: "2rem" }}>🔍</span>
+                  <span style={{ fontSize: `${2 * scale}rem` }}>🔍</span>
                 </div>
-                <span style={{ fontSize: "1rem", fontWeight: "500", color: textColors.accent }}>{emptyMessage}</span>
-                <span style={{ fontSize: "0.75rem", color: textColors.secondary }}>منتظر تشخیص چهره‌های جدید...</span>
+                <span style={{ fontSize: `${1 * scale}rem`, fontWeight: "500", color: textColors.accent }}>{emptyMessage}</span>
+                <span style={{ fontSize: `${0.75 * scale}rem`, color: textColors.secondary }}>منتظر تشخیص چهره‌های جدید...</span>
               </div>
             </div>
           )}
@@ -444,7 +454,7 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
         {/* Footer */}
         <div
           style={{
-            padding: "8px 16px",
+            padding: `${8 * scale}px ${16 * scale}px`,
             borderTop: theme === "dark" ? "1px solid rgba(0,212,255,0.1)" : "1px solid rgba(59,130,246,0.1)",
             background: theme === "dark" ? "linear-gradient(0deg, rgba(0,212,255,0.05) 0%, transparent 100%)" : "linear-gradient(0deg, rgba(59,130,246,0.05) 0%, transparent 100%)",
             display: "flex",
@@ -456,16 +466,15 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
             zIndex: 5,
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            {/* Confidence indicator */}
+          <div style={{ display: "flex", alignItems: "center", gap: `${8 * scale}px` }}>
             {localPersons.length > 0 && (
               <span
                 style={{
-                  fontSize: "0.65rem",
+                  fontSize: `${0.65 * scale}rem`,
                   color: textColors.secondary,
                   display: "flex",
                   alignItems: "center",
-                  gap: "4px",
+                  gap: `${4 * scale}px`,
                 }}
               >
                 <span style={{ color: textColors.success }}>●</span>
@@ -478,22 +487,22 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
             <button
               onClick={onRefresh}
               style={{
-                padding: "4px 12px",
-                borderRadius: "30px",
+                padding: `${4 * scale}px ${12 * scale}px`,
+                borderRadius: `${30 * scale}px`,
                 background: `${textColors.danger}15`,
                 color: textColors.danger,
                 border: `1px solid ${textColors.danger}30`,
                 cursor: "pointer",
-                fontSize: "0.7rem",
+                fontSize: `${0.7 * scale}rem`,
                 fontWeight: "600",
                 transition: "all 0.2s ease",
                 display: "flex",
                 alignItems: "center",
-                gap: "5px",
+                gap: `${5 * scale}px`,
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.background = `${textColors.danger}25`;
-                e.currentTarget.style.transform = "scale(1.02)";
+                e.currentTarget.style.transform = `scale(1.02)`;
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.background = `${textColors.danger}15`;
@@ -507,7 +516,6 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
         </div>
       </div>
 
-      {/* Image Viewer Modal */}
       <ImageViewer imageUrl={selectedImage} onClose={handleCloseImage} />
 
       <style>{`
@@ -520,7 +528,7 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
           50% {
             opacity: 0.8;
             transform: scale(1.1);
-            box-shadow: 0 0 10px ${textColors.success};
+            box-shadow: 0 0 ${10 * scale}px ${textColors.success};
           }
         }
 
@@ -565,7 +573,7 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
         @keyframes slideIn {
           from {
             opacity: 0;
-            transform: translateX(-10px);
+            transform: translateX(-${10 * scale}px);
           }
           to {
             opacity: 1;
@@ -585,30 +593,27 @@ const PersonPanel: React.FC<PersonPanelProps> = ({ title, subtitle, persons, isL
           }
         }
 
-        /* Custom scrollbar */
         ::-webkit-scrollbar {
-          width: 5px;
+          width: ${5 * scale}px;
         }
         ::-webkit-scrollbar-track {
           background: ${theme === "dark" ? "rgba(0, 212, 255, 0.05)" : "rgba(59, 130, 246, 0.05)"};
-          border-radius: 10px;
+          border-radius: ${10 * scale}px;
         }
         ::-webkit-scrollbar-thumb {
           background: ${theme === "dark" ? "linear-gradient(180deg, #00d4ff, #a855f7)" : "linear-gradient(180deg, #3b82f6, #7c3aed)"};
-          border-radius: 10px;
+          border-radius: ${10 * scale}px;
           border: 1px solid ${theme === "dark" ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.5)"};
         }
         ::-webkit-scrollbar-thumb:hover {
           background: ${theme === "dark" ? "linear-gradient(180deg, #00d4ff, #b96cf7)" : "linear-gradient(180deg, #2563eb, #6d28d9)"};
         }
 
-        /* Firefox scrollbar */
         div {
           scrollbar-width: thin;
           scrollbar-color: ${theme === "dark" ? "#00d4ff #1a1a2e" : "#3b82f6 #f0f4ff"};
         }
 
-        /* Smooth scrolling */
         .smooth-scroll {
           scroll-behavior: smooth;
         }
