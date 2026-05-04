@@ -114,7 +114,7 @@ export default function AttendanceReportsPage() {
   useEffect(() => {
     const fetchPersonnel = async () => {
       try {
-        const response = await fetch("http://192.168.10.1:5678/api/detection/personnel/");
+        const response = await fetch("http://127.0.0.1:5678/api/detection/personnel/");
         if (response.ok) {
           const data = await response.json();
           const formattedData = data.map((p: any) => ({
@@ -156,7 +156,7 @@ export default function AttendanceReportsPage() {
     setError("");
 
     try {
-      let url = "http://192.168.10.1:5678/api/detection/attendance/?";
+      let url = "http://127.0.0.1:5678/api/detection/attendance/?";
 
       if (reportType === "daily") {
         url += `date=${selectedDate}`;

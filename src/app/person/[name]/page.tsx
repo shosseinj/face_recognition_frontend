@@ -347,7 +347,7 @@ function PersonDetailsContent() {
         return;
       }
 
-      const response = await fetch(`http://192.168.10.1:5678/api/detection/by-personnel/?national_code=${encodeURIComponent(personNationalCode)}`, {
+      const response = await fetch(`http://127.0.0.1:5678/api/detection/by-personnel/?national_code=${encodeURIComponent(personNationalCode)}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -416,7 +416,7 @@ function PersonDetailsContent() {
 
   const handleCreatePersonFromLog = async (formData: FormData) => {
     try {
-      const response = await fetch(`http://192.168.10.13:9000/api/v1/personnel/from-log`, {
+      const response = await fetch(`http://127.0.0.1:9000/api/v1/personnel/from-log`, {
         method: "POST",
         body: formData,
       });
@@ -489,7 +489,7 @@ function PersonDetailsContent() {
         person_type: personType,
       };
 
-      const response = await fetch("http://192.168.10.13:9000/ws-save/", {
+      const response = await fetch("http://127.0.0.1:9000/ws-save/", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

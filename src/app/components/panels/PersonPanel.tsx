@@ -95,9 +95,9 @@ const PersonPanel: React.FC<PersonPanelProps> = ({
     // Create a full URL if it's a relative path
     let fullUrl = imageUrl;
     if (imageUrl.startsWith("/")) {
-      fullUrl = `http://192.168.10.13:9000${imageUrl}`;
+      fullUrl = `http://127.0.0.1:9000${imageUrl}`;
     } else if (!imageUrl.startsWith("http") && !imageUrl.startsWith("data:")) {
-      fullUrl = `http://192.168.10.13:9000/${imageUrl}`;
+      fullUrl = `http://127.0.0.1:9000/${imageUrl}`;
     }
 
     console.log("Full image URL:", fullUrl);
@@ -117,9 +117,9 @@ const PersonPanel: React.FC<PersonPanelProps> = ({
 
     let fullUrl = videoUrl;
     if (videoUrl.startsWith("/")) {
-      fullUrl = `http://192.168.10.13:9000${videoUrl}`;
+      fullUrl = `http://127.0.0.1:9000${videoUrl}`;
     } else if (!videoUrl.startsWith("http")) {
-      fullUrl = `http://192.168.10.13:9000/${videoUrl}`;
+      fullUrl = `http://127.0.0.1:9000/${videoUrl}`;
     }
 
     console.log("Full video URL:", fullUrl);

@@ -25,7 +25,7 @@ interface AGReportTableProps {
 // Fetch functions for media
 const fetchFaceImage = async (detectionId: number): Promise<string | null> => {
   try {
-    const response = await fetch(`http://192.168.10.13:9000/api/v1/detections/${detectionId}/face`, {
+    const response = await fetch(`http://127.0.0.1:9000/api/v1/detections/${detectionId}/face`, {
       method: "GET",
       headers: {
         Accept: "image/jpeg, image/png, image/*",
@@ -52,7 +52,7 @@ const fetchFaceImage = async (detectionId: number): Promise<string | null> => {
 
 const fetchVideo = async (detectionId: number): Promise<string | null> => {
   try {
-    const response = await fetch(`http://192.168.10.13:9000/api/v1/detections/${detectionId}/video`, {
+    const response = await fetch(`http://127.0.0.1:9000/api/v1/detections/${detectionId}/video`, {
       method: "GET",
       headers: {
         Accept: "video/mp4, video/*",

@@ -58,7 +58,7 @@ export const useRealtimePersons = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string>("");
 
-  const BASE_URL = "http://192.168.10.13:9000";
+  const BASE_URL = "http://127.0.0.1:9000";
 
   // Use the WebSocket hook
   const { latestDetections, isConnected, error: wsError } = useWebSocket();

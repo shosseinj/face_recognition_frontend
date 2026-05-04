@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useMultiVideoSource } from "./components/hooks/useMultiVideoSource";
 import "vazir-font/dist/font-face.css";
 import PersonPanel from "./components/panels/PersonPanel";
 import VideoPlayer from "./components/video/VideoPlayer";
@@ -147,7 +148,10 @@ export default function Home() {
   };
 
   const textColor = theme === "dark" ? "#ffffff" : "#1e293b";
-
+  const camera1 = useMultiVideoSource("0"); // Camera 0 (webcam)
+  const camera2 = useMultiVideoSource("1"); // Camera 1 (video file)
+  const camera3 = useMultiVideoSource("2"); // Camera 1 (video file)
+  const camera4 = useMultiVideoSource("3"); // Camera 1 (video file)
   return (
     <div
       style={{
@@ -330,8 +334,60 @@ export default function Home() {
 
           {/* Center Column - Video */}
           <div className="video-column">
-            <div className="video-container">
-              <VideoPlayer isPlaying={isPlaying} connectionStatus={getConnectionStatus()} streamStatus={streamStatus} fps={fps} frameCount={frameCount} error={wsError} onRetry={handleRetry} onStartStream={handleStartStream} isLoading={wsLoading} />
+            <div className="video-container" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "15px" }}>
+              <VideoPlayer
+                cameraId="0"
+                title="📷 دوربین ۱ - ورودی اصلی"
+                isPlaying={camera1.isConnected}
+                connectionStatus={camera1.connectionStatus}
+                streamStatus={camera1.streamStatus}
+                fps={camera1.fps}
+                frameCount={camera1.frameCount}
+                error={camera1.error}
+                onRetry={camera1.startStream}
+                onStartStream={camera1.startStream}
+                isLoading={camera1.isLoading}
+              />
+
+              <VideoPlayer
+                cameraId="1"
+                title="🎥 دوربین ۲ - سالن"
+                isPlaying={camera2.isConnected}
+                connectionStatus={camera2.connectionStatus}
+                streamStatus={camera2.streamStatus}
+                fps={camera2.fps}
+                frameCount={camera2.frameCount}
+                error={camera2.error}
+                onRetry={camera2.startStream}
+                onStartStream={camera2.startStream}
+                isLoading={camera2.isLoading}
+              />
+              <VideoPlayer
+                cameraId="2"
+                title="🎥 دوربین ۳ - سالن"
+                isPlaying={camera3.isConnected} // Assuming you have camera3 defined
+                connectionStatus={camera3.connectionStatus}
+                streamStatus={camera3.streamStatus}
+                fps={camera3.fps}
+                frameCount={camera3.frameCount}
+                error={camera3.error}
+                onRetry={camera3.startStream}
+                onStartStream={camera3.startStream}
+                isLoading={camera3.isLoading}
+              />
+              <VideoPlayer
+                cameraId="3"
+                title="🎥 دوربین ۴ - سالن"
+                isPlaying={camera4.isConnected} // Assuming you have camera4 defined
+                connectionStatus={camera4.connectionStatus}
+                streamStatus={camera4.streamStatus}
+                fps={camera4.fps}
+                frameCount={camera4.frameCount}
+                error={camera4.error}
+                onRetry={camera4.startStream}
+                onStartStream={camera4.startStream}
+                isLoading={camera4.isLoading}
+              />
             </div>
           </div>
 
@@ -354,7 +410,7 @@ export default function Home() {
           </div>
         </div>
 
-        <Footer fastApiUrl={TEST_MODE ? "127.0.0.1:8000 (تست)" : "http://192.168.10.13:9000"} wsUrl={TEST_MODE ? "ws://localhost:8000/ws/video (تست)" : "ws://192.168.10.13:9000/ws/video"} totalPersons={guests.length + employees.length} />
+        <Footer fastApiUrl={TEST_MODE ? "127.0.0.1:8000 (تست)" : "http://127.0.0.1:9000"} wsUrl={TEST_MODE ? "ws://localhost:8000/ws/video (تست)" : "ws://127.0.0.1:9000/ws/video"} totalPersons={guests.length + employees.length} />
       </div>
     </div>
   );

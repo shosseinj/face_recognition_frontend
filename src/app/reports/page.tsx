@@ -41,7 +41,7 @@
 // // Add these functions for fetching media
 // const fetchFaceImage = async (detectionId: number): Promise<string | null> => {
 //   try {
-//     const response = await fetch(`http://192.168.10.1:5678/api/v1/detections/${detectionId}/face`, {
+//     const response = await fetch(`http://127.0.0.1:5678/api/v1/detections/${detectionId}/face`, {
 //       method: "GET",
 //       headers: {
 //         Accept: "image/jpeg, image/png, image/*",
@@ -68,7 +68,7 @@
 
 // const fetchVideo = async (detectionId: number): Promise<string | null> => {
 //   try {
-//     const response = await fetch(`http://192.168.10.1:5678/api/v1/detections/${detectionId}/video`, {
+//     const response = await fetch(`http://127.0.0.1:5678/api/v1/detections/${detectionId}/video`, {
 //       method: "GET",
 //       headers: {
 //         Accept: "video/mp4, video/*",
@@ -639,7 +639,7 @@
 //     setError("");
 
 //     try {
-//       const djangoBaseUrl = "http://192.168.10.1:5678/api/detection";
+//       const djangoBaseUrl = "http://127.0.0.1:5678/api/detection";
 
 //       switch (reportType) {
 //         case "daily": {
@@ -1105,7 +1105,7 @@ export default function ReportsPage() {
     setError("");
 
     try {
-      const djangoBaseUrl = "http://192.168.10.1:5678/api/detection";
+      const djangoBaseUrl = "http://127.0.0.1:5678/api/detection";
 
       switch (reportType) {
         case "daily": {
