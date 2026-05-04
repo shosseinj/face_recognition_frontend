@@ -21,16 +21,6 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Mock users for demo (since no backend yet)
-const MOCK_USERS = [
-  {
-    id: "1",
-    name: "کاربر تست",
-    email: "test@example.com",
-    password: "Password123!",
-  },
-];
-
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -77,13 +67,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     // Simulate API call
     await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    // Check if user exists (mock check)
-    if (MOCK_USERS.some((u) => u.email === email)) {
-      setError("این ایمیل قبلاً ثبت شده است");
-      setIsLoading(false);
-      return false;
-    }
 
     // Create new user
     const newUser = {

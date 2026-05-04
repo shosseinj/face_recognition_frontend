@@ -1,6 +1,5 @@
 // src/app/components/hooks/useMultiVideoSource.ts
 import { useState, useEffect, useRef } from "react";
-import { TEST_MODE } from "@/app/config/testMode";
 
 interface CameraStream {
   cameraId: string;
@@ -27,13 +26,6 @@ export function useMultiVideoSource(cameraId: string) {
   const lastTimeRef = useRef(performance.now());
 
   const startStream = () => {
-    if (TEST_MODE) {
-      setIsConnected(true);
-      setIsLoading(false);
-      setConnectionStatus("متصل (تست)");
-      return;
-    }
-
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       return;
     }
@@ -92,13 +84,6 @@ export function useMultiVideoSource(cameraId: string) {
     ws.onclose = () => {
       setIsConnected(false);
       setConnectionStatus("قطع اتصال");
-      if (!TEST_MODE) {
-        setTimeout(() => {
-          if (wsRef.current?.readyState !== WebSocket.OPEN) {
-            startStream();
-          }
-        }, 3000);
-      }
     };
 
     wsRef.current = ws;

@@ -12,7 +12,6 @@ import Footer from "./components/layout/Footer";
 import { useRealtimePersons } from "./components/hooks/useRealtimePersons";
 import { useVideoSource } from "./components/hooks/useVideoSource";
 import { useTheme } from "./providers/ThemeProvider";
-import { TEST_MODE } from "./config/testMode";
 
 export default function Home() {
   const router = useRouter();
@@ -35,17 +34,9 @@ export default function Home() {
   }, [wsConnected]);
 
   useEffect(() => {
-    // Check if we're returning to this page
-    const handleRouteChange = () => {
-      if (!TEST_MODE && !isPlaying) {
-        console.log("🔄 Returning to main page, restarting stream...");
-        handleStartStream();
-      }
-    };
-
     // Listen for page visibility and route changes
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible" && !TEST_MODE && !isPlaying) {
+      if (document.visibilityState === "visible" && !isPlaying) {
         console.log("📱 Page visible, restarting stream...");
         handleStartStream();
       }
@@ -55,7 +46,7 @@ export default function Home() {
 
     // Small delay to ensure component is fully mounted
     const timer = setTimeout(() => {
-      if (!TEST_MODE && !isPlaying && document.visibilityState === "visible") {
+      if (!isPlaying && document.visibilityState === "visible") {
         console.log("🔄 Initial stream check...");
         handleStartStream();
       }
@@ -65,12 +56,12 @@ export default function Home() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       clearTimeout(timer);
     };
-  }, [TEST_MODE, isPlaying]);
+  }, [isPlaying]);
 
   useEffect(() => {
     // Function to restart stream
     const restartStream = () => {
-      if (!TEST_MODE && !isPlaying) {
+      if (!isPlaying) {
         console.log("🔄 Returning to main page, restarting stream...");
         handleStartStream();
       }
@@ -89,7 +80,7 @@ export default function Home() {
 
     // Initial check when component mounts
     const timer = setTimeout(() => {
-      if (!TEST_MODE && !isPlaying && document.visibilityState === "visible") {
+      if (!isPlaying && document.visibilityState === "visible") {
         console.log("🔄 Initial stream check after navigation...");
         handleStartStream();
       }
@@ -99,7 +90,7 @@ export default function Home() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       clearTimeout(timer);
     };
-  }, [TEST_MODE, isPlaying]);
+  }, [isPlaying]);
 
   const handleStartStream = async () => {
     setIsPlaying(true);
@@ -125,18 +116,6 @@ export default function Home() {
       handleStartStream();
     }
     refreshPersons();
-  };
-
-  const getConnectionStatus = () => {
-    if (TEST_MODE) {
-      return connectionStatus || "متصل (تست)";
-    }
-    if (wsLoading) return "در حال اتصال...";
-    if (isConnected) return "متصل";
-    if (wsError) return "خطای اتصال";
-    if (!isPlaying) return "متوقف شده";
-    if (streamStatus) return streamStatus;
-    return "قطع اتصال";
   };
 
   // Improved light mode background with subtle pattern
@@ -309,8 +288,6 @@ export default function Home() {
         `}
       </style>
 
-      {TEST_MODE && <div className="test-mode-badge">🧪 حالت تست - داده‌های شبیه‌سازی شده</div>}
-
       <div className="main-container">
         <Header title="⚡ هوش مصنوعی نیکان" subtitle="سیستم تشخیص چهره هوشمند" showReportsButton={true} showThemeToggle={true} showCreatePersonButton={true} showAttendanceButton={true} />
 
@@ -410,7 +387,7 @@ export default function Home() {
           </div>
         </div>
 
-        <Footer fastApiUrl={TEST_MODE ? "127.0.0.1:8000 (تست)" : "http://127.0.0.1:9000"} wsUrl={TEST_MODE ? "ws://localhost:8000/ws/video (تست)" : "ws://127.0.0.1:9000/ws/video"} totalPersons={guests.length + employees.length} />
+        <Footer fastApiUrl={"http://127.0.0.1:9000"} wsUrl={"ws://127.0.0.1:9000/ws/video"} totalPersons={guests.length + employees.length} />
       </div>
     </div>
   );

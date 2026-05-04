@@ -164,11 +164,9 @@
 // };
 // src/app/components/hooks/useVideoSource.ts
 import { useState, useEffect, useCallback } from "react";
-import { TEST_MODE } from "../../config/testMode";
-import { mockDataService } from "../../services/mockDataService";
 import { useWebSocket } from "./useWebSocket";
 
-// Define a consistent interface for both real and mock modes
+// Define a consistent interface
 interface VideoSourceReturn {
   isConnected: boolean;
   isLoading: boolean;
@@ -186,127 +184,26 @@ interface VideoSourceReturn {
 
 export const useVideoSource = (): VideoSourceReturn => {
   const realWebSocket = useWebSocket();
-  const [mockState, setMockState] = useState({
-    isConnected: true,
-    isLoading: false,
-    error: "",
-    fps: 24,
-    frameCount: 15420,
-    streamStatus: "در حال پردازش فریم‌ها",
-    connectionStatus: "متصل - پایدار (تست)",
-  });
-
-  // Mock event listeners
-  useEffect(() => {
-    if (!TEST_MODE) return;
-
-    const handleStatusChange = (data: any) => {
-      setMockState((prev) => ({
-        ...prev,
-        connectionStatus: data.connectionStatus,
-        streamStatus: data.streamStatus,
-        error: data.error,
-        isConnected: !data.error,
-      }));
-    };
-
-    const handleStatsUpdate = (data: any) => {
-      setMockState((prev) => ({
-        ...prev,
-        fps: data.fps,
-        frameCount: data.frameCount,
-      }));
-    };
-
-    const handleNewFrame = (data: any) => {
-      window.dispatchEvent(new CustomEvent("newVideoFrame", { detail: data }));
-    };
-
-    mockDataService.on("statusChange", handleStatusChange);
-    mockDataService.on("statsUpdate", handleStatsUpdate);
-    mockDataService.on("newFrame", handleNewFrame);
-
-    return () => {
-      mockDataService.off("statusChange", handleStatusChange);
-      mockDataService.off("statsUpdate", handleStatsUpdate);
-      mockDataService.off("newFrame", handleNewFrame);
-    };
-  }, []);
 
   const startStream = useCallback(async () => {
-    if (TEST_MODE) {
-      mockDataService.startStream();
-      setMockState((prev) => ({
-        ...prev,
-        isLoading: false,
-        error: "",
-        connectionStatus: "متصل - در حال استریم (تست)",
-      }));
-    } else {
-      await realWebSocket.startStream();
-    }
+    await realWebSocket.startStream();
   }, [realWebSocket]);
 
   const stopStream = useCallback(async () => {
-    if (TEST_MODE) {
-      mockDataService.stopStream();
-      setMockState((prev) => ({
-        ...prev,
-        connectionStatus: "متوقف شده (تست)",
-      }));
-    } else {
-      await realWebSocket.stopStream();
-    }
+    await realWebSocket.stopStream();
   }, [realWebSocket]);
 
   const getStreamStatus = useCallback(async () => {
-    if (TEST_MODE) {
-      return mockDataService.getStatus();
-    } else {
-      return await realWebSocket.getStreamStatus();
-    }
+    return await realWebSocket.getStreamStatus();
   }, [realWebSocket]);
 
   const connect = useCallback(() => {
-    if (TEST_MODE) {
-      setMockState((prev) => ({
-        ...prev,
-        isConnected: true,
-        connectionStatus: "متصل (تست)",
-      }));
-    } else {
-      realWebSocket.connect();
-    }
+    realWebSocket.connect();
   }, [realWebSocket]);
 
   const disconnect = useCallback(() => {
-    if (TEST_MODE) {
-      setMockState((prev) => ({
-        ...prev,
-        isConnected: false,
-        connectionStatus: "قطع اتصال (تست)",
-      }));
-    } else {
-      realWebSocket.disconnect();
-    }
+    realWebSocket.disconnect();
   }, [realWebSocket]);
-
-  if (TEST_MODE) {
-    return {
-      isConnected: mockState.isConnected,
-      isLoading: mockState.isLoading,
-      error: mockState.error,
-      fps: mockState.fps,
-      frameCount: mockState.frameCount,
-      streamStatus: mockState.streamStatus,
-      connectionStatus: mockState.connectionStatus,
-      connect,
-      disconnect,
-      startStream,
-      stopStream,
-      getStreamStatus,
-    };
-  }
 
   return {
     isConnected: realWebSocket.isConnected,

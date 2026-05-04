@@ -1,7 +1,5 @@
 // src/app/components/hooks/useRealtimePersons.ts
 import { useState, useEffect, useCallback } from "react";
-import { TEST_MODE } from "../../config/testMode";
-import { generateMockPersons } from "../../services/mockPersonsService";
 import { useWebSocket } from "./useWebSocket";
 
 // Update the Person type to include all fields
@@ -67,68 +65,14 @@ export const useRealtimePersons = () => {
     isConnected,
     wsError,
     latestDetectionsCount: latestDetections?.length,
-    TEST_MODE,
   });
 
   // Process detections when they arrive via WebSocket
   useEffect(() => {
     console.log("📡 useRealtimePersons useEffect triggered", {
-      TEST_MODE,
       latestDetections,
       isConnected,
     });
-
-    if (TEST_MODE) {
-      console.log("🧪 TEST MODE - Loading mock data");
-      setIsLoading(true);
-
-      // Simulate network delay
-      setTimeout(() => {
-        try {
-          const allPersons = generateMockPersons(20);
-          console.log("📊 Mock data generated:", allPersons.length);
-
-          const guestList: Person[] = [];
-          const employeeList: Person[] = [];
-
-          allPersons.forEach((item: any) => {
-            const isUnknown = item.person === "ناشناس" || item.person.includes("مهمان") || item.person.includes("بازدید");
-
-            const personData: Person = {
-              id: item.id,
-              person: item.person,
-              full_name: item.full_name,
-              confidence: item.confidence,
-              detection_time: item.detection_time,
-              face_image_url: item.face_image_url,
-              video_url: item.video_url,
-              type: isUnknown ? "guest" : "employee",
-              logId: item.id,
-            };
-
-            if (isUnknown) {
-              guestList.push(personData);
-            } else {
-              employeeList.push(personData);
-            }
-          });
-
-          console.log("👥 Mock guests:", guestList.length);
-          console.log("👨‍💼 Mock employees:", employeeList.length);
-
-          setGuests(guestList);
-          setEmployees(employeeList);
-          setIsLoading(false);
-          setError("");
-        } catch (err) {
-          console.error("❌ Error in test mode:", err);
-          setError("خطا در بارگذاری داده‌های تست");
-          setIsLoading(false);
-        }
-      }, 500);
-
-      return;
-    }
 
     // Real WebSocket mode - process incoming detections
     if (latestDetections && latestDetections.length > 0) {
@@ -209,11 +153,11 @@ export const useRealtimePersons = () => {
         length: latestDetections?.length,
       });
     }
-  }, [latestDetections, TEST_MODE]);
+  }, [latestDetections]);
 
   // Handle WebSocket connection errors
   useEffect(() => {
-    if (wsError && !TEST_MODE) {
+    if (wsError) {
       console.error("❌ WebSocket error in useRealtimePersons:", wsError);
       setError("خطا در اتصال به سرور");
     }
@@ -221,7 +165,7 @@ export const useRealtimePersons = () => {
 
   // Initial loading timeout
   useEffect(() => {
-    if (!TEST_MODE && !latestDetections && isLoading) {
+    if (!latestDetections && isLoading) {
       const timer = setTimeout(() => {
         if (guests.length === 0 && employees.length === 0) {
           console.log("⚠️ No data received after timeout");
@@ -231,46 +175,11 @@ export const useRealtimePersons = () => {
 
       return () => clearTimeout(timer);
     }
-  }, [TEST_MODE, latestDetections, isLoading, guests.length, employees.length]);
+  }, [latestDetections, isLoading, guests.length, employees.length]);
 
   const refresh = useCallback(() => {
     console.log("🔄 Manual refresh triggered");
-    if (TEST_MODE) {
-      setIsLoading(true);
-      setTimeout(() => {
-        const allPersons = generateMockPersons(20);
-
-        const guestList: Person[] = [];
-        const employeeList: Person[] = [];
-
-        allPersons.forEach((item: any) => {
-          const isUnknown = item.person === "ناشناس" || item.person.includes("مهمان") || item.person.includes("بازدید");
-
-          const personData: Person = {
-            id: item.id,
-            person: item.person,
-            full_name: item.full_name,
-            confidence: item.confidence,
-            detection_time: item.detection_time,
-            face_image_url: item.face_image_url,
-            video_url: item.video_url,
-            type: isUnknown ? "guest" : "employee",
-            logId: item.id,
-          };
-
-          if (isUnknown) {
-            guestList.push(personData);
-          } else {
-            employeeList.push(personData);
-          }
-        });
-
-        setGuests(guestList);
-        setEmployees(employeeList);
-        setIsLoading(false);
-      }, 500);
-    }
-  }, [TEST_MODE]);
+  }, []);
 
   return {
     guests,
