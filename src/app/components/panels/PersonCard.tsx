@@ -164,9 +164,8 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
   }, [person.face_image_url]);
 
   // Display full name without truncation
-  const displayName = person.full_name || (person.person === "Unknown" || person.person === "ناشناس" ? "مهمان ناشناس" : person.person);
+  const displayName = person?.full_name.match(/Unknown #\d+/) ? person?.full_name.replace(/Unknown #(\d+)/, (match, number) => `ناشناس ${number}#`) : person.full_name;
 
-  console.log("person", person);
   const getConfidenceColor = () => {
     if (person.confidence > 0.7) return "#10b981";
     if (person.confidence > 0.4) return "#f59e0b";
