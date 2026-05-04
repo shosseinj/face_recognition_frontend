@@ -644,45 +644,7 @@ export default function CreatePersonPage() {
           setIsPersonModalOpen(false);
           setEditingPerson(null);
         }}
-        onSubmit={async (formData: FormData) => {
-          // For create mode, we need to make the API call
-          if (modalMode === "create") {
-            try {
-              setError("");
-              const response = await fetch(`${BASE_URL}/personnel/with-images`, {
-                method: "POST",
-                body: formData,
-              });
-
-              if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.detail || `HTTP error! status: ${response.status}`);
-              }
-
-              const result = await response.json();
-              console.log("Personnel created:", result);
-
-              setSuccessMessage("شخص با موفقیت ایجاد شد!");
-              setIsPersonModalOpen(false);
-              fetchPersonnel(); // Refresh the list
-
-              setTimeout(() => setSuccessMessage(""), 3000);
-            } catch (error) {
-              console.error("Error creating personnel:", error);
-              setError(error instanceof Error ? error.message : "خطا در ایجاد شخص");
-              throw error;
-            }
-          } else {
-            // For edit mode, the modal already did the update
-            // Just refresh the list and close the modal
-            setSuccessMessage("شخص با موفقیت به‌روزرسانی شد!");
-            setIsPersonModalOpen(false);
-            setEditingPerson(null);
-            fetchPersonnel(); // Refresh the list
-
-            setTimeout(() => setSuccessMessage(""), 3000);
-          }
-        }}
+        onSubmit={modalMode === "create" ? handleCreatePersonnel : handleUpdatePersonnel}
         mode={modalMode}
         initialData={
           editingPerson

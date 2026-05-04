@@ -664,39 +664,26 @@ const PersonModal: React.FC<PersonModalProps> = ({ isOpen, onClose, onSubmit, mo
 
   const handleNormalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Prevent multiple submissions
+    if (isSubmitting) return;
+
     if (!validateNormalForm()) return;
     setIsSubmitting(true);
+
     try {
-      // EDIT MODE - Update existing person
+      // EDIT MODE - Just pass data to parent, don't make API call
       if (mode === "edit" && initialData?.id) {
-        const payload: Record<string, any> = {
-          fname: fname,
-          lname: lname,
-          national_code: nationalCode,
-          staff: staff,
-        };
+        // Create FormData with the updated values
+        const formData = new FormData();
+        formData.append("fname", fname);
+        formData.append("lname", lname);
+        formData.append("national_code", nationalCode);
+        formData.append("staff", staff ? "true" : "false");
+        if (department) formData.append("department", department);
 
-        if (department) {
-          payload.department = department;
-        }
-
-        const response = await fetch(`${baseUrl}/personnel/${initialData.id}`, {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(payload),
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.detail || "خطا در ویرایش اطلاعات");
-        }
-
-        const result = await response.json();
-        const resultFormData = new FormData();
-        resultFormData.append("result", JSON.stringify(result));
-        await onSubmit(resultFormData);
+        // Pass to parent component to handle the API call
+        await onSubmit(formData);
       }
       // CREATE MODE - New person
       else if (activeTab === "new") {
@@ -739,22 +726,9 @@ const PersonModal: React.FC<PersonModalProps> = ({ isOpen, onClose, onSubmit, mo
           formData.append("images", blob, `image_${i}.jpg`);
         }
 
-        const url = `${baseUrl}/personnel/${selectedPerson}/with-images`;
-
-        const response = await fetch(url, {
-          method: "POST",
-          body: formData,
-        });
-
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.detail || "خطا در افزودن تصاویر به پرسنل");
-        }
-
-        const result = await response.json();
-        const resultFormData = new FormData();
-        resultFormData.append("result", JSON.stringify(result));
-        await onSubmit(resultFormData);
+        // Pass to parent with selected person ID
+        formData.append("personnel_id", selectedPerson.toString());
+        await onSubmit(formData);
       }
 
       resetNormalForm();
