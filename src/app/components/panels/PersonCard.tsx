@@ -11,6 +11,7 @@ type PersonCardProps = {
     id: number;
     person: string;
     full_name?: string;
+    area?: string;
     confidence: number;
     detection_time: string;
     type: "guest" | "employee";
@@ -165,6 +166,7 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
   // Display full name without truncation
   const displayName = person.full_name || (person.person === "Unknown" || person.person === "ناشناس" ? "مهمان ناشناس" : person.person);
 
+  console.log("person", person);
   const getConfidenceColor = () => {
     if (person.confidence > 0.7) return "#10b981";
     if (person.confidence > 0.4) return "#f59e0b";
@@ -398,6 +400,23 @@ const PersonCard: React.FC<PersonCardProps> = ({ person, isLatest = false, isHov
               }}
             >
               {/* Time */}
+              <span
+                style={{
+                  fontSize: `${scale}rem`,
+                  color: theme === "dark" ? "#00d4ff" : "#3b82f6",
+                  fontWeight: "600",
+                  direction: "ltr",
+                  fontFamily: "'JetBrains Mono', monospace, Tahoma",
+                  background: theme === "dark" ? "rgba(208, 226, 187, 0.9)" : "rgba(59,130,246,0.1)",
+                  backdropFilter: "blur(4px)",
+                  padding: `${3 * scale}px ${10 * scale}px`,
+                  borderRadius: `${20 * scale}px`,
+                  display: "inline-block",
+                  border: theme === "dark" ? "1px solid rgba(21, 207, 245, 0.2)" : "1px solid rgba(67, 204, 140, 0.2)",
+                }}
+              >
+                {person.area}
+              </span>
               <span
                 style={{
                   fontSize: `${0.65 * scale}rem`,

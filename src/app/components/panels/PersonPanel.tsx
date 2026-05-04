@@ -14,6 +14,7 @@ type PersonPanelProps = {
   persons: Array<{
     id: number;
     person: string;
+    area: string;
     confidence: number;
     detection_time: string;
     type: "guest" | "employee";

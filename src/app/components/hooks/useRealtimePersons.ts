@@ -6,6 +6,7 @@ import { useWebSocket } from "./useWebSocket";
 type Person = {
   id: number;
   person: string;
+  area: string;
   full_name?: string;
   confidence: number;
   detection_time: string;
@@ -20,6 +21,8 @@ type Person = {
 type WebSocketDetection = {
   id: number;
   person: string;
+  area: string;
+
   full_name?: string;
   confidence: number;
   detection_time: string;
@@ -100,11 +103,12 @@ export const useRealtimePersons = () => {
           videoUrl = `${BASE_URL}${videoUrl}`;
         }
 
-        const isUnknown = item.person === "ناشناس" || item.person === "Unknown" || item.person.includes("مهمان") || item.person.includes("بازدید");
+        const isUnknown = item.person === "ناشناس" || item.person.includes("Unknown") || item.person.includes("مهمان") || item.person.includes("بازدید");
 
         const personData: Person = {
           id: item.id,
           person: item.person,
+          area: item.area,
           full_name: item.full_name,
           confidence: item.confidence,
           detection_time: item.detection_time,
