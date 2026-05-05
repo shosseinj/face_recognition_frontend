@@ -12,7 +12,11 @@ interface TimelineModalProps {
 const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
   const { theme } = useTheme();
 
-  // Company work hours
+  // Full 24-hour timeline
+  const TIMELINE_START = 0; // 00:00 (midnight)
+  const TIMELINE_END = 24 * 60; // 24:00 (next day midnight)
+
+  // Company work hours (for reference/display)
   const WORK_START = "07:00";
   const WORK_END = "15:30";
 
@@ -32,18 +36,20 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
   const firstLog = data.first_log_time ? parseTime(data.first_log_time) : null;
   const lastLog = data.last_log_time ? parseTime(data.last_log_time) : null;
 
-  // Calculate overtime
+  // Calculate early arrival (before 7:00)
+  const hasEarlyArrival = firstLog && firstLog.totalMinutes < workStartTime.totalMinutes;
+  const earlyMinutes = hasEarlyArrival ? workStartTime.totalMinutes - firstLog.totalMinutes : 0;
+
+  // Calculate overtime (after 15:30)
   const hasOvertime = lastLog && lastLog.totalMinutes > workEndTime.totalMinutes;
   const overtimeMinutes = hasOvertime ? lastLog.totalMinutes - workEndTime.totalMinutes : 0;
 
-  // Calculate timeline range (dynamically expands for overtime)
-  const timelineStart = workStartTime.totalMinutes;
-  const timelineEnd = Math.max(workEndTime.totalMinutes, lastLog?.totalMinutes || workEndTime.totalMinutes);
-  const totalTimelineMinutes = timelineEnd - timelineStart;
+  // Calculate absence (if no logs)
+  const hasNoLogs = !firstLog && !lastLog;
 
-  // Calculate positions as percentages based on dynamic timeline
+  // Calculate positions as percentages (full 24h = 100%)
   const getPositionPercentage = (totalMinutes: number) => {
-    return ((totalMinutes - timelineStart) / totalTimelineMinutes) * 100;
+    return (totalMinutes / TIMELINE_END) * 100;
   };
 
   // Format time for display
@@ -62,6 +68,16 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
     const mins = minutes % 60;
     return `${hours.toString().padStart(2, "0")}:${mins.toString().padStart(2, "0")}`;
   };
+
+  // Generate time markers for 24-hour timeline
+  const timeMarkers = [];
+  for (let hour = 0; hour <= 24; hour += 3) {
+    timeMarkers.push({
+      hour,
+      minutes: hour * 60,
+      label: `${hour.toString().padStart(2, "0")}:00`,
+    });
+  }
 
   const glassStyle = {
     background: theme === "dark" ? "rgba(16, 18, 27, 0.95)" : "rgba(255, 255, 255, 0.98)",
@@ -95,7 +111,7 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
     >
       <div
         style={{
-          width: "1000px", // CHANGED: Increased from 750px to 1000px
+          width: "1200px",
           maxWidth: "95%",
           borderRadius: "20px",
           padding: "24px",
@@ -152,7 +168,7 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
 
         {/* Timeline Container */}
         <div style={{ padding: "20px 0" }}>
-          {/* Time labels - Dynamic based on timeline */}
+          {/* Time labels */}
           <div
             style={{
               display: "flex",
@@ -162,12 +178,13 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
               fontSize: "0.8rem",
             }}
           >
-            <span>شروع کار (۷:۰۰)</span>
+            <span>نیمه شب (۰۰:۰۰)</span>
+            <span>شروع کار (۰۷:۰۰)</span>
             <span>پایان کار (۱۵:۳۰)</span>
-            {hasOvertime && <span style={{ color: "#059669" }}>پایان اضافه کاری ({minutesToTime(lastLog.totalMinutes)})</span>}
+            <span>نیمه شب (۲۴:۰۰)</span>
           </div>
 
-          {/* Main Timeline Bar - Now expands for overtime */}
+          {/* Main Timeline Bar - Full 24 hours */}
           <div
             style={{
               position: "relative",
@@ -186,11 +203,28 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                background: "linear-gradient(90deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%)",
-                opacity: 0.2,
+                background: "linear-gradient(90deg, #64748b 0%, #3b82f6 25%, #8b5cf6 50%, #ec4899 75%, #64748b 100%)",
+                opacity: 0.15,
                 borderRadius: "30px",
               }}
             />
+
+            {/* Early arrival section (before 7:00) */}
+            {hasEarlyArrival && firstLog && (
+              <div
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  bottom: 0,
+                  right: `${getPositionPercentage(firstLog.totalMinutes)}%`,
+                  width: `${getPositionPercentage(workStartTime.totalMinutes) - getPositionPercentage(firstLog.totalMinutes)}%`,
+                  background: "#f59e0b",
+                  opacity: 0.35,
+                  borderTopRightRadius: "30px",
+                  borderBottomRightRadius: "30px",
+                }}
+              />
+            )}
 
             {/* Work hours section (7:00 - 15:30) */}
             <div
@@ -198,14 +232,14 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
                 position: "absolute",
                 top: 0,
                 bottom: 0,
-                right: 0,
-                width: `${getPositionPercentage(workEndTime.totalMinutes)}%`,
-                background: "transparent",
-                borderLeft: hasOvertime ? `2px dashed ${theme === "dark" ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.2)"}` : "none",
+                right: `${getPositionPercentage(workStartTime.totalMinutes)}%`,
+                width: `${getPositionPercentage(workEndTime.totalMinutes) - getPositionPercentage(workStartTime.totalMinutes)}%`,
+                background: "#3b82f6",
+                opacity: 0.25,
               }}
             />
 
-            {/* Overtime section - CHANGED: Dark green (#059669) with higher opacity */}
+            {/* Overtime section (after 15:30) */}
             {hasOvertime && (
               <div
                 style={{
@@ -214,10 +248,10 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
                   bottom: 0,
                   right: `${getPositionPercentage(workEndTime.totalMinutes)}%`,
                   width: `${getPositionPercentage(lastLog.totalMinutes) - getPositionPercentage(workEndTime.totalMinutes)}%`,
-                  background: "#059669", // CHANGED: Solid dark green instead of gradient with opacity
-                  opacity: 0.4, // CHANGED: Slightly higher opacity
-                  borderTopRightRadius: "30px",
-                  borderBottomRightRadius: "30px",
+                  background: "#059669",
+                  opacity: 0.4,
+                  borderTopLeftRadius: lastLog.totalMinutes >= TIMELINE_END ? "30px" : "0",
+                  borderBottomLeftRadius: lastLog.totalMinutes >= TIMELINE_END ? "30px" : "0",
                 }}
               />
             )}
@@ -270,65 +304,46 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
                   background: "linear-gradient(90deg, #22c55e, #ef4444)",
                   transform: "translateY(-50%)",
                   zIndex: 1,
+                  borderRadius: "2px",
                 }}
               />
             )}
-          </div>
 
-          {/* Time markers - Dynamic positions */}
-          <div
-            style={{
-              position: "relative",
-              height: "60px",
-              marginBottom: "24px",
-            }}
-          >
-            {/* 7:00 marker */}
-            <div
-              style={{
-                position: "absolute",
-                right: `${getPositionPercentage(workStartTime.totalMinutes)}%`,
-                transform: "translateX(50%)",
-                textAlign: "center",
-              }}
-            >
-              <div
-                style={{
-                  width: "2px",
-                  height: "8px",
-                  background: textColors.secondary,
-                  margin: "0 auto 4px",
-                }}
-              />
-              <span style={{ fontSize: "0.7rem", color: textColors.secondary }}>۷:۰۰</span>
-            </div>
-
-            {/* 15:30 marker */}
-            <div
-              style={{
-                position: "absolute",
-                right: `${getPositionPercentage(workEndTime.totalMinutes)}%`,
-                transform: "translateX(50%)",
-                textAlign: "center",
-              }}
-            >
-              <div
-                style={{
-                  width: "2px",
-                  height: "8px",
-                  background: textColors.secondary,
-                  margin: "0 auto 4px",
-                }}
-              />
-              <span style={{ fontSize: "0.7rem", color: textColors.secondary }}>۱۵:۳۰</span>
-            </div>
-
-            {/* End of overtime marker - CHANGED: Dark green */}
-            {hasOvertime && (
+            {/* No logs indicator */}
+            {hasNoLogs && (
               <div
                 style={{
                   position: "absolute",
-                  right: `${getPositionPercentage(lastLog.totalMinutes)}%`,
+                  top: "50%",
+                  left: "50%",
+                  transform: "translate(-50%, -50%)",
+                  color: textColors.secondary,
+                  fontSize: "0.8rem",
+                  background: theme === "dark" ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.7)",
+                  padding: "4px 12px",
+                  borderRadius: "20px",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                بدون ثبت ورود/خروج
+              </div>
+            )}
+          </div>
+
+          {/* Time markers for 24-hour timeline */}
+          <div
+            style={{
+              position: "relative",
+              height: "80px",
+              marginBottom: "24px",
+            }}
+          >
+            {timeMarkers.map((marker) => (
+              <div
+                key={marker.hour}
+                style={{
+                  position: "absolute",
+                  right: `${getPositionPercentage(marker.minutes)}%`,
                   transform: "translateX(50%)",
                   textAlign: "center",
                 }}
@@ -337,31 +352,109 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
                   style={{
                     width: "2px",
                     height: "8px",
-                    background: "#059669", // CHANGED: Dark green
+                    background: textColors.secondary,
                     margin: "0 auto 4px",
                   }}
                 />
-                <span
-                  style={{
-                    fontSize: "0.7rem",
-                    color: "#059669", // CHANGED: Dark green
-                    fontWeight: "600",
-                  }}
-                >
-                  {minutesToTime(lastLog.totalMinutes)}
-                </span>
+                <span style={{ fontSize: "0.7rem", color: textColors.secondary }}>{marker.label}</span>
               </div>
-            )}
+            ))}
 
-            {/* Enter time label */}
-            {firstLog && (
+            {/* Work start marker */}
+            <div
+              style={{
+                position: "absolute",
+                right: `${getPositionPercentage(workStartTime.totalMinutes)}%`,
+                transform: "translateX(50%)",
+                textAlign: "center",
+                top: "20px",
+              }}
+            >
+              <div
+                style={{
+                  width: "2px",
+                  height: "12px",
+                  background: "#3b82f6",
+                  margin: "0 auto 4px",
+                }}
+              />
+              <span
+                style={{
+                  fontSize: "0.7rem",
+                  color: "#3b82f6",
+                  fontWeight: "600",
+                }}
+              >
+                {WORK_START}
+              </span>
+            </div>
+
+            {/* Work end marker */}
+            <div
+              style={{
+                position: "absolute",
+                right: `${getPositionPercentage(workEndTime.totalMinutes)}%`,
+                transform: "translateX(50%)",
+                textAlign: "center",
+                top: "20px",
+              }}
+            >
+              <div
+                style={{
+                  width: "2px",
+                  height: "12px",
+                  background: "#3b82f6",
+                  margin: "0 auto 4px",
+                }}
+              />
+              <span
+                style={{
+                  fontSize: "0.7rem",
+                  color: "#3b82f6",
+                  fontWeight: "600",
+                }}
+              >
+                {WORK_END}
+              </span>
+            </div>
+
+            {/* Early arrival time label */}
+            {hasEarlyArrival && firstLog && (
               <div
                 style={{
                   position: "absolute",
                   right: `${getPositionPercentage(firstLog.totalMinutes)}%`,
                   transform: "translateX(50%)",
                   textAlign: "center",
-                  top: "20px",
+                  top: "45px",
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: "0.7rem",
+                    color: "#f59e0b",
+                    fontWeight: "600",
+                    whiteSpace: "nowrap",
+                    background: theme === "dark" ? "rgba(245, 158, 11, 0.1)" : "rgba(245, 158, 11, 0.05)",
+                    padding: "2px 8px",
+                    borderRadius: "12px",
+                    border: "1px solid #f59e0b30",
+                  }}
+                >
+                  ورود زودهنگام {formatTimeDisplay(data.first_log_time)}
+                </span>
+              </div>
+            )}
+
+            {/* Enter time label (if not early) */}
+            {firstLog && !hasEarlyArrival && (
+              <div
+                style={{
+                  position: "absolute",
+                  right: `${getPositionPercentage(firstLog.totalMinutes)}%`,
+                  transform: "translateX(50%)",
+                  textAlign: "center",
+                  top: "45px",
                 }}
               >
                 <span
@@ -373,7 +466,7 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
                     background: theme === "dark" ? "rgba(34, 197, 94, 0.1)" : "rgba(34, 197, 94, 0.05)",
                     padding: "2px 8px",
                     borderRadius: "12px",
-                    border: `1px solid #22c55e30`,
+                    border: "1px solid #22c55e30",
                   }}
                 >
                   ورود {formatTimeDisplay(data.first_log_time)}
@@ -389,7 +482,7 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
                   right: `${getPositionPercentage(lastLog.totalMinutes)}%`,
                   transform: "translateX(50%)",
                   textAlign: "center",
-                  top: "40px",
+                  top: "65px",
                 }}
               >
                 <span
@@ -401,7 +494,7 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
                     background: theme === "dark" ? "rgba(239, 68, 68, 0.1)" : "rgba(239, 68, 68, 0.05)",
                     padding: "2px 8px",
                     borderRadius: "12px",
-                    border: `1px solid #ef444430`,
+                    border: "1px solid #ef444430",
                   }}
                 >
                   خروج {formatTimeDisplay(data.last_log_time)}
@@ -414,7 +507,7 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
               gap: "16px",
               marginTop: "24px",
             }}
@@ -429,7 +522,9 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
               }}
             >
               <div style={{ fontSize: "0.8rem", color: textColors.secondary, marginBottom: "8px" }}>ساعت کاری شرکت</div>
-              <div style={{ fontSize: "1.1rem", fontWeight: "700", color: textColors.accent }}>۷:۰۰ - ۱۵:۳۰</div>
+              <div style={{ fontSize: "1.1rem", fontWeight: "700", color: textColors.accent }}>
+                {WORK_START} - {WORK_END}
+              </div>
             </div>
 
             {/* Present Hours Card */}
@@ -447,7 +542,28 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
               </div>
             </div>
 
-            {/* Overtime Card - CHANGED: Dark green text */}
+            {/* Early Arrival Card */}
+            <div
+              style={{
+                padding: "16px",
+                background: theme === "dark" ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.02)",
+                borderRadius: "12px",
+                textAlign: "center",
+              }}
+            >
+              <div style={{ fontSize: "0.8rem", color: textColors.secondary, marginBottom: "8px" }}>ورود زودهنگام</div>
+              <div
+                style={{
+                  fontSize: "1.1rem",
+                  fontWeight: "700",
+                  color: hasEarlyArrival ? "#f59e0b" : textColors.secondary,
+                }}
+              >
+                {hasEarlyArrival ? `${Math.floor(earlyMinutes / 60)}:${String(earlyMinutes % 60).padStart(2, "0")}` : "۰:۰۰"}
+              </div>
+            </div>
+
+            {/* Overtime Card */}
             <div
               style={{
                 padding: "16px",
@@ -461,7 +577,7 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
                 style={{
                   fontSize: "1.1rem",
                   fontWeight: "700",
-                  color: hasOvertime ? "#059669" : textColors.secondary, // CHANGED: Dark green
+                  color: hasOvertime ? "#059669" : textColors.secondary,
                 }}
               >
                 {hasOvertime ? `${Math.floor(overtimeMinutes / 60)}:${String(overtimeMinutes % 60).padStart(2, "0")}` : "۰:۰۰"}
@@ -469,7 +585,7 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
             </div>
           </div>
 
-          {/* Legend - CHANGED: Dark green for overtime */}
+          {/* Legend */}
           <div
             style={{
               display: "flex",
@@ -478,6 +594,7 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
               marginTop: "24px",
               paddingTop: "16px",
               borderTop: `1px solid ${theme === "dark" ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)"}`,
+              flexWrap: "wrap",
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -489,15 +606,21 @@ const TimelineModal: React.FC<TimelineModalProps> = ({ data, onClose }) => {
               <span style={{ fontSize: "0.8rem", color: textColors.secondary }}>خروج</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <div style={{ width: "20px", height: "4px", background: "linear-gradient(90deg, #22c55e, #ef4444)" }} />
+              <div style={{ width: "20px", height: "4px", background: "linear-gradient(90deg, #22c55e, #ef4444)", borderRadius: "2px" }} />
               <span style={{ fontSize: "0.8rem", color: textColors.secondary }}>مدت حضور</span>
             </div>
-            {hasOvertime && (
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <div style={{ width: "20px", height: "4px", background: "#059669", opacity: 0.7 }} /> {/* CHANGED: Dark green */}
-                <span style={{ fontSize: "0.8rem", color: textColors.secondary }}>اضافه کاری</span>
-              </div>
-            )}
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <div style={{ width: "20px", height: "4px", background: "#f59e0b", opacity: 0.7, borderRadius: "2px" }} />
+              <span style={{ fontSize: "0.8rem", color: textColors.secondary }}>ورود زودهنگام</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <div style={{ width: "20px", height: "4px", background: "#059669", opacity: 0.7, borderRadius: "2px" }} />
+              <span style={{ fontSize: "0.8rem", color: textColors.secondary }}>اضافه کاری</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <div style={{ width: "20px", height: "4px", background: "#3b82f6", opacity: 0.5, borderRadius: "2px" }} />
+              <span style={{ fontSize: "0.8rem", color: textColors.secondary }}>ساعت کاری رسمی</span>
+            </div>
           </div>
         </div>
       </div>

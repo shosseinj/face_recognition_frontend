@@ -8,12 +8,10 @@ export type ReportData = {
   id: number;
   person: string;
   full_name: string | null;
-  confidence: number;
-  face_image_url: string;
-  video_url: string;
-  jalali_detection_year: number;
-  jalali_detection_month: number;
-  jalali_detection_day: number;
+  confidence: number | null;
+  face_image_url: string | null;
+  video_url: string | null;
+  detection_time: string; // ISO datetime string
 };
 
 interface AGReportTableProps {
@@ -22,91 +20,41 @@ interface AGReportTableProps {
   title?: string;
 }
 
-// Fetch functions for media
-const fetchFaceImage = async (detectionId: number): Promise<string | null> => {
-  try {
-    const response = await fetch(`http://127.0.0.1:9000/api/v1/detections/${detectionId}/face`, {
-      method: "GET",
-      headers: {
-        Accept: "image/jpeg, image/png, image/*",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch face image: ${response.status}`);
-    }
-
-    const blob = await response.blob();
-
-    if (!blob.type.startsWith("image/")) {
-      console.error("Response is not an image:", blob.type);
-      return null;
-    }
-
-    return URL.createObjectURL(blob);
-  } catch (error) {
-    console.error("Error fetching face image:", error);
-    return null;
-  }
+// Helper to format detection time for display
+const formatDetectionDate = (detectionTime: string) => {
+  const date = new Date(detectionTime);
+  return {
+    year: date.getFullYear(),
+    month: date.getMonth() + 1,
+    day: date.getDate(),
+    hour: date.getHours(),
+    minute: date.getMinutes(),
+    second: date.getSeconds(),
+    formatted: date.toLocaleDateString("fa-IR"),
+  };
 };
 
-const fetchVideo = async (detectionId: number): Promise<string | null> => {
-  try {
-    const response = await fetch(`http://127.0.0.1:9000/api/v1/detections/${detectionId}/video`, {
-      method: "GET",
-      headers: {
-        Accept: "video/mp4, video/*",
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch video: ${response.status}`);
-    }
-
-    const blob = await response.blob();
-
-    if (!blob.type.startsWith("video/")) {
-      console.error("Response is not a video:", blob.type);
-      return null;
-    }
-
-    return URL.createObjectURL(blob);
-  } catch (error) {
-    console.error("Error fetching video:", error);
-    return null;
-  }
-};
-
-// Image Modal Component with fetch on demand
-const ImageModal = ({ detectionId, onClose, theme }: { detectionId: number | null; onClose: () => void; theme: string }) => {
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+// Image Modal Component
+const ImageModal = ({ imageUrl, onClose, theme }: { imageUrl: string | null; onClose: () => void; theme: string }) => {
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (detectionId) {
+    if (imageUrl) {
       setIsLoading(true);
       setError(null);
-      fetchFaceImage(detectionId)
-        .then((url) => {
-          setImageUrl(url);
-        })
-        .catch((err) => {
-          setError(err.message);
-        })
-        .finally(() => {
-          setIsLoading(false);
-        });
+      // Preload image
+      const img = new Image();
+      img.onload = () => setIsLoading(false);
+      img.onerror = () => {
+        setIsLoading(false);
+        setError("تصویر بارگذاری نشد");
+      };
+      img.src = imageUrl;
     }
+  }, [imageUrl]);
 
-    return () => {
-      if (imageUrl && imageUrl.startsWith("blob:")) {
-        URL.revokeObjectURL(imageUrl);
-      }
-    };
-  }, [detectionId]);
-
-  if (!detectionId) return null;
+  if (!imageUrl) return null;
 
   return (
     <div
@@ -159,7 +107,7 @@ const ImageModal = ({ detectionId, onClose, theme }: { detectionId: number | nul
             <p>خطا در بارگذاری تصویر: {error}</p>
           </div>
         )}
-        {imageUrl && !isLoading && (
+        {!isLoading && !error && (
           <img
             src={imageUrl}
             alt="face"
@@ -169,10 +117,6 @@ const ImageModal = ({ detectionId, onClose, theme }: { detectionId: number | nul
               display: "block",
               objectFit: "contain",
             }}
-            onError={() => {
-              console.error("Image failed to load");
-              setError("تصویر بارگذاری نشد");
-            }}
           />
         )}
       </div>
@@ -180,36 +124,27 @@ const ImageModal = ({ detectionId, onClose, theme }: { detectionId: number | nul
   );
 };
 
-// Video Modal Component with fetch on demand
-const VideoModal = ({ detectionId, onClose, theme }: { detectionId: number | null; onClose: () => void; theme: string }) => {
-  const [videoUrl, setVideoUrl] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+// Video Modal Component
+const VideoModal = ({ videoUrl, onClose, theme }: { videoUrl: string | null; onClose: () => void; theme: string }) => {
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (detectionId) {
+    if (videoUrl) {
       setIsLoading(true);
       setError(null);
-      fetchVideo(detectionId)
-        .then((url) => {
-          setVideoUrl(url);
-        })
-        .catch((err) => {
-          setError(err.message);
-        })
-        .finally(() => {
-          setIsLoading(false);
-        });
+      // Preload video metadata
+      const video = document.createElement("video");
+      video.onloadedmetadata = () => setIsLoading(false);
+      video.onerror = () => {
+        setIsLoading(false);
+        setError("ویدئو بارگذاری نشد");
+      };
+      video.src = videoUrl;
     }
+  }, [videoUrl]);
 
-    return () => {
-      if (videoUrl && videoUrl.startsWith("blob:")) {
-        URL.revokeObjectURL(videoUrl);
-      }
-    };
-  }, [detectionId]);
-
-  if (!detectionId) return null;
+  if (!videoUrl) return null;
 
   return (
     <div
@@ -289,7 +224,7 @@ const VideoModal = ({ detectionId, onClose, theme }: { detectionId: number | nul
             <p>خطا در بارگذاری ویدئو: {error}</p>
           </div>
         )}
-        {videoUrl && !isLoading && (
+        {!isLoading && !error && (
           <video
             src={videoUrl}
             controls
@@ -308,22 +243,25 @@ const VideoModal = ({ detectionId, onClose, theme }: { detectionId: number | nul
 
 const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, title = "گزارش" }) => {
   const { theme } = useTheme();
-  const [selectedImageDetectionId, setSelectedImageDetectionId] = useState<number | null>(null);
-  const [selectedVideoDetectionId, setSelectedVideoDetectionId] = useState<number | null>(null);
+  const [selectedImageUrl, setSelectedImageUrl] = useState<string | null>(null);
+  const [selectedVideoUrl, setSelectedVideoUrl] = useState<string | null>(null);
 
   // Prepare row data
   const rowData = useMemo(() => data, [data]);
 
-  // Custom cell renderers that pass detection ID
-  const imageCellRenderer = (params: any) => {
-    const detectionId = params.data?.id;
-    const hasImage = params.data?.face_image_url; // Just to check if image exists
+  // Helper to check if image/video exists
+  const hasImage = (url: string | null) => url && url.trim() !== "";
+  const hasVideo = (url: string | null) => url && url.trim() !== "";
 
-    if (!detectionId || !hasImage) {
+  // Custom cell renderers
+  const imageCellRenderer = (params: any) => {
+    const imageUrl = params.data?.face_image_url;
+    const detectionId = params.data?.id;
+
+    if (!hasImage(imageUrl)) {
       return '<div style="text-align: center; color: #999;">-</div>';
     }
 
-    // Use a data attribute to store the detection ID for click handling
     return `
       <div style="display: flex; align-items: center; justify-content: center; height: 100%; width: 100%; padding: 4px;">
         <div 
@@ -341,10 +279,10 @@ const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, ti
   };
 
   const videoCellRenderer = (params: any) => {
+    const videoUrl = params.data?.video_url;
     const detectionId = params.data?.id;
-    const hasVideo = params.data?.video_url; // Just to check if video exists
 
-    if (!detectionId || !hasVideo) {
+    if (!hasVideo(videoUrl)) {
       return '<div style="text-align: center; color: #999;">-</div>';
     }
 
@@ -376,12 +314,18 @@ const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, ti
       if (imageThumbnail) {
         const detectionId = imageThumbnail.getAttribute("data-id");
         if (detectionId) {
-          setSelectedImageDetectionId(parseInt(detectionId));
+          const item = data.find((d) => d.id === parseInt(detectionId));
+          if (item?.face_image_url) {
+            setSelectedImageUrl(item.face_image_url);
+          }
         }
       } else if (videoThumbnail) {
         const detectionId = videoThumbnail.getAttribute("data-id");
         if (detectionId) {
-          setSelectedVideoDetectionId(parseInt(detectionId));
+          const item = data.find((d) => d.id === parseInt(detectionId));
+          if (item?.video_url) {
+            setSelectedVideoUrl(item.video_url);
+          }
         }
       }
     };
@@ -391,7 +335,7 @@ const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, ti
     return () => {
       document.removeEventListener("click", handleThumbnailClick);
     };
-  }, [rowData]);
+  }, [rowData, data]);
 
   // Column definitions
   const columnDefs = useMemo(
@@ -399,11 +343,12 @@ const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, ti
       {
         field: "person",
         headerName: "کد ملی",
-        width: 120,
+        width: 140,
         filter: true,
         sortable: true,
         valueFormatter: (params: any) => {
-          return params.value === "Unknown" ? "مهمان/ناشناس" : params.value || "---";
+          if (!params.value) return "---";
+          return params.value === "Unknown" || params.value?.startsWith("Unknown") ? "مهمان/ناشناس" : params.value;
         },
       },
       {
@@ -423,11 +368,12 @@ const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, ti
         filter: true,
         sortable: true,
         valueFormatter: (params: any) => {
-          if (params.value == null) return "";
+          if (params.value == null) return "نامشخص";
           return `${(Number(params.value) * 100).toFixed(1)}%`;
         },
         cellStyle: (params: any) => {
           const confidence = params.value;
+          if (confidence === null) return { color: "#94a3b8", fontWeight: "500" };
           let color = "#ef4444";
           if (confidence > 0.7) color = "#22c55e";
           else if (confidence > 0.4) color = "#eab308";
@@ -435,25 +381,23 @@ const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, ti
         },
       },
       {
-        field: "jalali_detection_year",
-        headerName: "سال",
-        width: 100,
+        field: "detection_time",
+        headerName: "تاریخ و زمان تشخیص",
+        width: 200,
         filter: true,
         sortable: true,
-      },
-      {
-        field: "jalali_detection_month",
-        headerName: "ماه",
-        width: 100,
-        filter: true,
-        sortable: true,
-      },
-      {
-        field: "jalali_detection_day",
-        headerName: "روز",
-        width: 100,
-        filter: true,
-        sortable: true,
+        valueFormatter: (params: any) => {
+          if (!params.value) return "---";
+          const date = new Date(params.value);
+          return date.toLocaleDateString("fa-IR", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          });
+        },
       },
       {
         field: "id",
@@ -472,7 +416,7 @@ const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, ti
         cellRenderer: videoCellRenderer,
       },
     ],
-    [theme],
+    [theme, data],
   );
 
   return (
@@ -501,8 +445,8 @@ const AGReportTable: React.FC<AGReportTableProps> = ({ data, loading = false, ti
         searchPlaceholder="جستجو در کد ملی، نام..."
       />
 
-      <ImageModal detectionId={selectedImageDetectionId} onClose={() => setSelectedImageDetectionId(null)} theme={theme} />
-      <VideoModal detectionId={selectedVideoDetectionId} onClose={() => setSelectedVideoDetectionId(null)} theme={theme} />
+      <ImageModal imageUrl={selectedImageUrl} onClose={() => setSelectedImageUrl(null)} theme={theme} />
+      <VideoModal videoUrl={selectedVideoUrl} onClose={() => setSelectedVideoUrl(null)} theme={theme} />
     </>
   );
 };

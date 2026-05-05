@@ -10,7 +10,8 @@ type HeaderProps = {
   subtitle: string;
   className?: string;
   showReportsButton?: boolean;
-  showAttendanceButton?: boolean; // New prop for attendance reports
+  showAttendanceButton?: boolean;
+  showAreasButton?: boolean; // NEW: Areas management button
   showThemeToggle?: boolean;
   showBackButton?: boolean;
   showCreatePersonButton?: boolean;
@@ -23,7 +24,8 @@ const Header: React.FC<HeaderProps> = ({
   subtitle,
   className,
   showReportsButton = false,
-  showAttendanceButton = false, // New default
+  showAttendanceButton = false,
+  showAreasButton = false, // NEW
   showThemeToggle = true,
   showBackButton = false,
   showCreatePersonButton = false,
@@ -43,7 +45,7 @@ const Header: React.FC<HeaderProps> = ({
   };
 
   // Button styles based on theme
-  const getButtonStyle = (type: "default" | "create" | "reports" | "attendance" | "logout" = "default") => {
+  const getButtonStyle = (type: "default" | "create" | "reports" | "attendance" | "areas" | "logout" = "default") => {
     const baseStyle = {
       padding: "5px 12px 5px 8px",
       borderRadius: "50px",
@@ -60,7 +62,6 @@ const Header: React.FC<HeaderProps> = ({
     };
 
     if (theme === "dark") {
-      // Different colors for different button types in dark mode
       switch (type) {
         case "logout":
           return {
@@ -76,6 +77,13 @@ const Header: React.FC<HeaderProps> = ({
             color: "white",
             border: "1px solid rgba(139, 92, 246, 0.5)",
           };
+        case "areas":
+          return {
+            ...baseStyle,
+            background: "linear-gradient(135deg, #10b981, #059669)",
+            color: "white",
+            border: "1px solid rgba(16, 185, 129, 0.5)",
+          };
         default:
           return {
             ...baseStyle,
@@ -85,7 +93,7 @@ const Header: React.FC<HeaderProps> = ({
       }
     }
 
-    // Light mode - different colors for different buttons
+    // Light mode
     switch (type) {
       case "create":
         return {
@@ -108,6 +116,13 @@ const Header: React.FC<HeaderProps> = ({
           color: "white",
           boxShadow: "0 2px 8px rgba(139, 92, 246, 0.3)",
         };
+      case "areas":
+        return {
+          ...baseStyle,
+          background: "linear-gradient(135deg, #10b981, #059669)",
+          color: "white",
+          boxShadow: "0 2px 8px rgba(16, 185, 129, 0.3)",
+        };
       case "logout":
         return {
           ...baseStyle,
@@ -127,7 +142,6 @@ const Header: React.FC<HeaderProps> = ({
 
   const handleLogout = () => {
     logout();
-    // Clear the cookie
     document.cookie = "auth-token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
   };
 
@@ -158,8 +172,38 @@ const Header: React.FC<HeaderProps> = ({
           display: "flex",
           alignItems: "center",
           gap: "8px",
+          flexWrap: "wrap",
         }}
       >
+        {/* Areas Management Button - NEW */}
+        {showAreasButton && (
+          <button
+            onClick={() => router.push("/areas")}
+            style={getButtonStyle("areas")}
+            onMouseEnter={(e) => {
+              if (theme === "dark") {
+                e.currentTarget.style.transform = "translateY(-2px)";
+              } else {
+                e.currentTarget.style.transform = "translateY(-2px)";
+                e.currentTarget.style.boxShadow = "0 4px 12px rgba(16, 185, 129, 0.4)";
+              }
+              e.currentTarget.style.gap = "7px";
+            }}
+            onMouseLeave={(e) => {
+              if (theme === "dark") {
+                e.currentTarget.style.transform = "translateY(0)";
+              } else {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.boxShadow = "0 2px 8px rgba(16, 185, 129, 0.3)";
+              }
+              e.currentTarget.style.gap = "5px";
+            }}
+          >
+            <span style={{ fontSize: "0.9rem" }}>🗺️</span>
+            مدیریت نواحی
+          </button>
+        )}
+
         {/* Create Person Button */}
         {showCreatePersonButton && (
           <button
@@ -185,7 +229,7 @@ const Header: React.FC<HeaderProps> = ({
             }}
           >
             <span style={{ fontSize: "0.9rem" }}>➕</span>
-            مدیریت اشخاص{" "}
+            مدیریت اشخاص
           </button>
         )}
 

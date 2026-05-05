@@ -437,9 +437,9 @@ export default function Home() {
   // Define your cameras
   const allCameras = [
     { id: "0", name: "دوربین اصلی", location: "ورودی اصلی" },
-    { id: "1", name: "دوربین سالن", location: "سالن شرقی" },
-    { id: "2", name: "دوربین راهرو", location: "راهرو شمالی" },
-    { id: "3", name: "دوربین پشتی", location: "محوطه پشتی" },
+    // { id: "1", name: "دوربین سالن", location: "سالن شرقی" },
+    // { id: "2", name: "دوربین راهرو", location: "راهرو شمالی" },
+    // { id: "3", name: "دوربین پشتی", location: "محوطه پشتی" },
   ];
 
   // Get spotlight camera or use first one
@@ -594,7 +594,7 @@ export default function Home() {
       </style>
 
       <div className="main-container">
-        <Header title="⚡ هوش مصنوعی نیکان" subtitle="سیستم تشخیص چهره هوشمند" showReportsButton={true} showThemeToggle={true} showCreatePersonButton={true} showAttendanceButton={true} />
+        <Header title="⚡ هوش مصنوعی نیکان" subtitle="سیستم تشخیص چهره هوشمند" showReportsButton={true} showThemeToggle={true} showCreatePersonButton={true} showAttendanceButton={true} showAreasButton={true} />
 
         <div className="main-layout">
           {/* Right Column - Guests */}
