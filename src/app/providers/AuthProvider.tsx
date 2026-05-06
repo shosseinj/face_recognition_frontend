@@ -6,14 +6,13 @@ import { useRouter } from "next/navigation";
 
 type User = {
   id: string;
-  name: string;
-  email: string;
+  username: string;
 };
 
 type AuthContextType = {
   user: User | null;
-  login: (email: string, password: string) => Promise<boolean>;
-  signup: (name: string, email: string, password: string) => Promise<boolean>;
+  login: (username: string, password: string) => Promise<boolean>;
+  signup: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
   isLoading: boolean;
   error: string | null;
@@ -36,7 +35,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setIsLoading(false);
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (username: string, password: string): Promise<boolean> => {
     setIsLoading(true);
     setError(null);
 
@@ -44,11 +43,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
     // For demo: accept any credentials with basic validation
-    if (email && password.length >= 6) {
+    if (username && password.length >= 6) {
       const newUser = {
         id: Math.random().toString(36).substr(2, 9),
-        name: email.split("@")[0],
-        email: email,
+        username: username,
       };
       setUser(newUser);
       localStorage.setItem("user", JSON.stringify(newUser));
@@ -56,12 +54,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return true;
     }
 
-    setError("ایمیل یا رمز عبور نامعتبر است");
+    setError("نام کاربری یا رمز عبور نامعتبر است");
     setIsLoading(false);
     return false;
   };
 
-  const signup = async (name: string, email: string, password: string): Promise<boolean> => {
+  const signup = async (username: string, password: string): Promise<boolean> => {
     setIsLoading(true);
     setError(null);
 
@@ -71,8 +69,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     // Create new user
     const newUser = {
       id: Math.random().toString(36).substr(2, 9),
-      name: name,
-      email: email,
+      username: username,
     };
 
     setUser(newUser);

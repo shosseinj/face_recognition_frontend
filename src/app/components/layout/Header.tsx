@@ -361,7 +361,7 @@ const Header: React.FC<HeaderProps> = ({
                 fontWeight: "600",
               }}
             >
-              {user.name?.charAt(0) || user.email?.charAt(0) || "👤"}
+              {user.username?.charAt(0) || "👤"}
             </div>
             <span
               style={{
@@ -374,7 +374,7 @@ const Header: React.FC<HeaderProps> = ({
                 whiteSpace: "nowrap",
               }}
             >
-              {user.name || user.email?.split("@")[0] || "کاربر"}
+              {user.username || "کاربر"}
             </span>
           </div>
 

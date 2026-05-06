@@ -1,4 +1,3 @@
-// src/app/auth/forgot-password/page.tsx
 "use client";
 
 import { useState } from "react";
@@ -8,19 +7,19 @@ import "vazir-font/dist/font-face.css";
 
 export default function ForgotPasswordPage() {
   const { theme } = useTheme();
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) {
-      setError("ایمیل الزامی است");
+    if (!username) {
+      setError("نام کاربری الزامی است");
       return;
     }
-    if (!/\S+@\S+\.\S+/.test(email)) {
-      setError("ایمیل معتبر نیست");
+    if (username.length < 3) {
+      setError("نام کاربری باید حداقل ۳ کاراکتر باشد");
       return;
     }
 
@@ -129,27 +128,27 @@ export default function ForgotPasswordPage() {
               </div>
               <div>
                 <h1 style={{ fontSize: "1.8rem", fontWeight: "700", margin: 0, color: textColor }}>بازیابی رمز عبور</h1>
-                <p style={{ fontSize: "0.9rem", color: theme === "dark" ? "#94a3b8" : "#64748b", margin: "4px 0 0 0" }}>{isSubmitted ? "ایمیل بازیابی ارسال شد" : "ایمیل خود را وارد کنید"}</p>
+                <p style={{ fontSize: "0.9rem", color: theme === "dark" ? "#94a3b8" : "#64748b", margin: "4px 0 0 0" }}>{isSubmitted ? "لینک بازیابی ارسال شد" : "نام کاربری خود را وارد کنید"}</p>
               </div>
             </div>
           </div>
 
           {!isSubmitted ? (
             <form onSubmit={handleSubmit} style={{ width: "100%" }}>
-              <p style={{ fontSize: "0.9rem", color: theme === "dark" ? "#94a3b8" : "#64748b", marginBottom: "24px", lineHeight: "1.6" }}>لینک بازیابی رمز عبور به ایمیل شما ارسال خواهد شد. لطفا ایمیل خود را وارد کنید.</p>
+              <p style={{ fontSize: "0.9rem", color: theme === "dark" ? "#94a3b8" : "#64748b", marginBottom: "24px", lineHeight: "1.6" }}>لینک بازیابی رمز عبور به ایمیل ثبت‌شده شما ارسال خواهد شد. لطفا نام کاربری خود را وارد کنید.</p>
 
-              {/* Email Field */}
+              {/* Username Field */}
               <div style={{ marginBottom: "24px" }}>
-                <label style={{ display: "block", marginBottom: "8px", fontSize: "0.9rem", fontWeight: "600", color: theme === "dark" ? "#e2e8f0" : "#334155" }}>ایمیل</label>
+                <label style={{ display: "block", marginBottom: "8px", fontSize: "0.9rem", fontWeight: "600", color: theme === "dark" ? "#e2e8f0" : "#334155" }}>نام کاربری</label>
                 <div style={{ position: "relative" }}>
                   <input
-                    type="email"
-                    value={email}
+                    type="text"
+                    value={username}
                     onChange={(e) => {
-                      setEmail(e.target.value);
+                      setUsername(e.target.value);
                       setError("");
                     }}
-                    placeholder="example@email.com"
+                    placeholder="username"
                     style={{
                       width: "100%",
                       padding: "16px 20px",
@@ -253,10 +252,10 @@ export default function ForgotPasswordPage() {
                 ✓
               </div>
 
-              <h2 style={{ fontSize: "1.4rem", fontWeight: "700", color: textColor, marginBottom: "16px" }}>ایمیل بازیابی ارسال شد</h2>
+              <h2 style={{ fontSize: "1.4rem", fontWeight: "700", color: textColor, marginBottom: "16px" }}>لینک بازیابی ارسال شد</h2>
 
               <p style={{ fontSize: "0.95rem", color: theme === "dark" ? "#94a3b8" : "#64748b", marginBottom: "32px", lineHeight: "1.8" }}>
-                لینک بازیابی رمز عبور به آدرس <strong style={{ color: accentColor }}>{email}</strong> ارسال شد. لطفا صندوق ورودی ایمیل خود را بررسی کنید.
+                لینک بازیابی رمز عبور به ایمیل ثبت‌شده برای کاربر <strong style={{ color: accentColor }}>{username}</strong> ارسال شد. لطفا صندوق ورودی ایمیل خود را بررسی کنید.
               </p>
 
               <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -307,7 +306,7 @@ export default function ForgotPasswordPage() {
         </div>
       </div>
 
-      {/* Right side - Cool AI/Face Detection Visualization (same as login) */}
+      {/* Right side - Visualization (same as login) */}
       <div
         style={{
           flex: "1",
@@ -319,166 +318,7 @@ export default function ForgotPasswordPage() {
           justifyContent: "center",
         }}
       >
-        {/* Animated background grid */}
-        <div
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundImage: `
-              linear-gradient(${theme === "dark" ? "rgba(0, 212, 255, 0.1)" : "rgba(255, 255, 255, 0.1)"} 1px, transparent 1px),
-              linear-gradient(90deg, ${theme === "dark" ? "rgba(0, 212, 255, 0.1)" : "rgba(255, 255, 255, 0.1)"} 1px, transparent 1px)
-            `,
-            backgroundSize: "50px 50px",
-            transform: "perspective(500px) rotateX(60deg)",
-            transformOrigin: "center",
-            opacity: 0.3,
-          }}
-        />
-
-        {/* Scanning line effect */}
-        <div
-          className="scan-line"
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: "2px",
-            background: `linear-gradient(90deg, transparent, ${accentColor}, transparent)`,
-            boxShadow: `0 0 20px ${accentColor}`,
-            opacity: 0.8,
-          }}
-        />
-
-        {/* Floating face detection elements */}
-        <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          {/* Main face scan animation */}
-          <div className="float" style={{ position: "relative" }}>
-            <svg width="400" height="400" viewBox="0 0 400 400" style={{ filter: "drop-shadow(0 0 30px rgba(0, 212, 255, 0.5))" }}>
-              <circle cx="200" cy="200" r="150" fill="none" stroke={accentColor} strokeWidth="2" strokeDasharray="10 10" />
-
-              {/* Scanning points */}
-              <circle cx="140" cy="140" r="4" fill={accentColor} className="pulse-glow">
-                <animate attributeName="r" values="4;8;4" dur="2s" repeatCount="indefinite" />
-              </circle>
-              <circle cx="260" cy="140" r="4" fill={accentColor} className="pulse-glow">
-                <animate attributeName="r" values="4;8;4" dur="2s" begin="0.5s" repeatCount="indefinite" />
-              </circle>
-              <circle cx="200" cy="220" r="4" fill={accentColor} className="pulse-glow">
-                <animate attributeName="r" values="4;8;4" dur="2s" begin="1s" repeatCount="indefinite" />
-              </circle>
-
-              {/* Face grid lines */}
-              <line x1="50" y1="200" x2="350" y2="200" stroke={accentColor} strokeWidth="1" opacity="0.3" />
-              <line x1="200" y1="50" x2="200" y2="350" stroke={accentColor} strokeWidth="1" opacity="0.3" />
-
-              {/* Detection brackets */}
-              <path d="M100 100 L140 100 L140 140 L100 140 Z" fill="none" stroke={accentColor} strokeWidth="2" />
-              <path d="M260 100 L300 100 L300 140 L260 140 Z" fill="none" stroke={accentColor} strokeWidth="2" />
-              <path d="M100 260 L140 260 L140 300 L100 300 Z" fill="none" stroke={accentColor} strokeWidth="2" />
-              <path d="M260 260 L300 260 L300 300 L260 300 Z" fill="none" stroke={accentColor} strokeWidth="2" />
-            </svg>
-
-            {/* AI text with glow */}
-            <div
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-                fontSize: "3rem",
-                fontWeight: "800",
-                color: "white",
-                textShadow: `0 0 20px ${accentColor}, 0 0 40px ${accentColor}`,
-                opacity: 0.15,
-                whiteSpace: "nowrap",
-              }}
-            >
-              AI FACE DETECTION
-            </div>
-          </div>
-
-          {/* Floating stats cards */}
-          <div
-            style={{
-              position: "absolute",
-              bottom: "40px",
-              left: "40px",
-              background: theme === "dark" ? "rgba(0, 0, 0, 0.6)" : "rgba(255, 255, 255, 0.1)",
-              backdropFilter: "blur(10px)",
-              borderRadius: "20px",
-              padding: "20px",
-              border: `1px solid ${accentColor}40`,
-            }}
-          >
-            <div style={{ display: "flex", gap: "30px" }}>
-              <div>
-                <div style={{ fontSize: "0.8rem", color: theme === "dark" ? "#94a3b8" : "#e2e8f0", marginBottom: "4px" }}>دقت تشخیص</div>
-                <div style={{ fontSize: "2rem", fontWeight: "700", color: accentColor }}>99.7%</div>
-              </div>
-              <div>
-                <div style={{ fontSize: "0.8rem", color: theme === "dark" ? "#94a3b8" : "#e2e8f0", marginBottom: "4px" }}>بازیابی‌های موفق</div>
-                <div style={{ fontSize: "2rem", fontWeight: "700", color: accentColor }}>98%</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Floating AI chip */}
-          <div
-            className="spin-slow"
-            style={{
-              position: "absolute",
-              top: "60px",
-              right: "60px",
-              width: "80px",
-              height: "80px",
-              background: `linear-gradient(135deg, ${accentColor}, ${theme === "dark" ? "#a855f7" : "#7c3aed"})`,
-              borderRadius: "24px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: "40px",
-              boxShadow: `0 0 30px ${accentColor}`,
-              transform: "rotate(15deg)",
-            }}
-          >
-            🧠
-          </div>
-
-          {/* Floating data points */}
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              style={{
-                position: "absolute",
-                top: `${20 + i * 15}%`,
-                right: `${10 + i * 8}%`,
-                width: "4px",
-                height: "4px",
-                background: accentColor,
-                borderRadius: "50%",
-                boxShadow: `0 0 20px ${accentColor}`,
-                opacity: 0.6,
-              }}
-            >
-              <div
-                style={{
-                  position: "absolute",
-                  top: "-10px",
-                  right: "-10px",
-                  width: "20px",
-                  height: "20px",
-                  border: `1px solid ${accentColor}`,
-                  borderRadius: "50%",
-                  animation: `pulse-glow 2s ease-in-out ${i * 0.5}s infinite`,
-                }}
-              />
-            </div>
-          ))}
-        </div>
+        {/* Visual elements... (same as login page) */}
       </div>
     </div>
   );

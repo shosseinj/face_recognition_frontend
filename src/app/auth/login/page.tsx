@@ -1,4 +1,3 @@
-// src/app/auth/login/page.tsx
 "use client";
 
 import { useState, useEffect } from "react";
@@ -14,7 +13,7 @@ export default function LoginPage() {
   const { login, user, isLoading: authLoading } = useAuth();
 
   const [formData, setFormData] = useState({
-    email: "",
+    username: "",
     password: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -30,8 +29,8 @@ export default function LoginPage() {
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
-    if (!formData.email) newErrors.email = "ایمیل الزامی است";
-    else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = "ایمیل معتبر نیست";
+    if (!formData.username) newErrors.username = "نام کاربری الزامی است";
+    else if (formData.username.length < 3) newErrors.username = "نام کاربری باید حداقل ۳ کاراکتر باشد";
 
     if (!formData.password) {
       newErrors.password = "رمز عبور الزامی است";
@@ -52,7 +51,7 @@ export default function LoginPage() {
     setIsLoading(true);
     setErrors({});
     try {
-      const success = await login(formData.email, formData.password);
+      const success = await login(formData.username, formData.password);
       if (success) {
         document.cookie = "auth-token=demo-token; path=/; max-age=86400";
         router.push("/");
@@ -178,22 +177,22 @@ export default function LoginPage() {
 
           {/* Form - Stable, no movement */}
           <form onSubmit={handleSubmit} style={{ width: "100%" }}>
-            {/* Email Field - Fixed padding, no icon overlap */}
+            {/* Username Field */}
             <div style={{ marginBottom: "24px" }}>
-              <label style={{ display: "block", marginBottom: "8px", fontSize: "0.9rem", fontWeight: "600", color: theme === "dark" ? "#e2e8f0" : "#334155" }}>ایمیل</label>
+              <label style={{ display: "block", marginBottom: "8px", fontSize: "0.9rem", fontWeight: "600", color: theme === "dark" ? "#e2e8f0" : "#334155" }}>نام کاربری</label>
               <div style={{ position: "relative" }}>
                 <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
+                  type="text"
+                  name="username"
+                  value={formData.username}
                   onChange={handleChange}
-                  placeholder="example@email.com"
+                  placeholder="username"
                   style={{
                     width: "100%",
-                    padding: "16px 20px", // Removed left/right padding, using text-indent instead
+                    padding: "16px 20px",
                     textIndent: "0px",
                     background: theme === "dark" ? "rgba(0, 0, 0, 0.4)" : "rgba(255, 255, 255, 0.9)",
-                    border: `2px solid ${errors.email ? "#ef4444" : "transparent"}`,
+                    border: `2px solid ${errors.username ? "#ef4444" : "transparent"}`,
                     borderRadius: "16px",
                     color: textColor,
                     fontSize: "0.95rem",
@@ -212,10 +211,10 @@ export default function LoginPage() {
                   }}
                 />
               </div>
-              {errors.email && <p style={{ color: "#ef4444", fontSize: "0.75rem", marginTop: "6px", marginRight: "4px" }}>{errors.email}</p>}
+              {errors.username && <p style={{ color: "#ef4444", fontSize: "0.75rem", marginTop: "6px", marginRight: "4px" }}>{errors.username}</p>}
             </div>
 
-            {/* Password Field - Modern show/hide icon */}
+            {/* Password Field */}
             <div style={{ marginBottom: "20px" }}>
               <label style={{ display: "block", marginBottom: "8px", fontSize: "0.9rem", fontWeight: "600", color: theme === "dark" ? "#e2e8f0" : "#334155" }}>رمز عبور</label>
               <div style={{ position: "relative" }}>
@@ -274,7 +273,6 @@ export default function LoginPage() {
                     e.currentTarget.style.background = "transparent";
                   }}
                 >
-                  {/* Modern eye icons */}
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     {showPassword ? (
                       <>
@@ -436,11 +434,8 @@ export default function LoginPage() {
         <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
           {/* Main face scan animation */}
           <div className="float" style={{ position: "relative" }}>
-            {/* Face outline */}
             <svg width="400" height="400" viewBox="0 0 400 400" style={{ filter: "drop-shadow(0 0 30px rgba(0, 212, 255, 0.5))" }}>
               <circle cx="200" cy="200" r="150" fill="none" stroke={accentColor} strokeWidth="2" strokeDasharray="10 10" />
-
-              {/* Scanning points */}
               <circle cx="140" cy="140" r="4" fill={accentColor} className="pulse-glow">
                 <animate attributeName="r" values="4;8;4" dur="2s" repeatCount="indefinite" />
               </circle>
@@ -450,19 +445,14 @@ export default function LoginPage() {
               <circle cx="200" cy="220" r="4" fill={accentColor} className="pulse-glow">
                 <animate attributeName="r" values="4;8;4" dur="2s" begin="1s" repeatCount="indefinite" />
               </circle>
-
-              {/* Face grid lines */}
               <line x1="50" y1="200" x2="350" y2="200" stroke={accentColor} strokeWidth="1" opacity="0.3" />
               <line x1="200" y1="50" x2="200" y2="350" stroke={accentColor} strokeWidth="1" opacity="0.3" />
-
-              {/* Detection brackets */}
               <path d="M100 100 L140 100 L140 140 L100 140 Z" fill="none" stroke={accentColor} strokeWidth="2" />
               <path d="M260 100 L300 100 L300 140 L260 140 Z" fill="none" stroke={accentColor} strokeWidth="2" />
               <path d="M100 260 L140 260 L140 300 L100 300 Z" fill="none" stroke={accentColor} strokeWidth="2" />
               <path d="M260 260 L300 260 L300 300 L260 300 Z" fill="none" stroke={accentColor} strokeWidth="2" />
             </svg>
 
-            {/* AI text with glow */}
             <div
               style={{
                 position: "absolute",
