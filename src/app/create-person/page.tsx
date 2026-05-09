@@ -9,6 +9,7 @@ import Header from "../components/layout/Header";
 import AGGridTable from "../components/ui/AGGridTable";
 import PersonModal from "../components/modals/PersonModal";
 import ImageModal from "../components/modals/ImageModal";
+import ImportModal from "../components/modals/ImportModal";
 
 // Types matching FastAPI backend
 type Personnel = {
@@ -55,7 +56,7 @@ export default function CreatePersonPage() {
   const [selectedPersonnel, setSelectedPersonnel] = useState<PersonnelWithImages | null>(null);
   const [editingPerson, setEditingPerson] = useState<Personnel | null>(null);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
-
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   // Delete confirmation
   const [deleteConfirm, setDeleteConfirm] = useState<{
     show: boolean;
@@ -126,6 +127,12 @@ export default function CreatePersonPage() {
       console.error("Error fetching personnel with images:", error);
       setError("خطا در دریافت تصاویر");
     }
+  };
+
+  const handleImportSuccess = () => {
+    fetchPersonnel(); // Refresh the list after import
+    setSuccessMessage("لیست اشخاص با موفقیت به‌روزرسانی شد!");
+    setTimeout(() => setSuccessMessage(""), 3000);
   };
 
   // Handle create personnel
@@ -557,27 +564,53 @@ export default function CreatePersonPage() {
               <p style={{ fontSize: "0.85rem", color: theme === "dark" ? "#94a3b8" : "#64748b", marginTop: "4px" }}>مجموعاً {personnel.length} شخص در سیستم ثبت شده است</p>
             </div>
 
-            <button
-              onClick={openCreateModal}
-              style={{
-                padding: "12px 24px",
-                background: theme === "dark" ? "linear-gradient(135deg, #10b981, #059669)" : "linear-gradient(135deg, #22c55e, #16a34a)",
-                color: "white",
-                border: "none",
-                borderRadius: "10px",
-                cursor: "pointer",
-                fontWeight: "600",
-                fontSize: "0.95rem",
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                transition: "all 0.3s ease",
-              }}
-              className="hover-effect"
-            >
-              <span>➕</span>
-              <span>افزودن شخص جدید</span>
-            </button>
+            <div style={{ display: "flex", gap: "12px" }}>
+              {/* New Import Button */}
+              <button
+                onClick={() => setIsImportModalOpen(true)}
+                style={{
+                  padding: "12px 24px",
+                  background: theme === "dark" ? "linear-gradient(135deg, #8b5cf6, #6d28d9)" : "linear-gradient(135deg, #a855f7, #7c3aed)",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "10px",
+                  cursor: "pointer",
+                  fontWeight: "600",
+                  fontSize: "0.95rem",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  transition: "all 0.3s ease",
+                }}
+                className="hover-effect"
+              >
+                <span>📊</span>
+                <span>وارد کردن از اکسل</span>
+              </button>
+
+              {/* Existing Create Button */}
+              <button
+                onClick={openCreateModal}
+                style={{
+                  padding: "12px 24px",
+                  background: theme === "dark" ? "linear-gradient(135deg, #10b981, #059669)" : "linear-gradient(135deg, #22c55e, #16a34a)",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "10px",
+                  cursor: "pointer",
+                  fontWeight: "600",
+                  fontSize: "0.95rem",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  transition: "all 0.3s ease",
+                }}
+                className="hover-effect"
+              >
+                <span>➕</span>
+                <span>افزودن شخص جدید</span>
+              </button>
+            </div>
           </div>
 
           {/* Error/Success Messages */}
@@ -676,6 +709,7 @@ export default function CreatePersonPage() {
           baseUrl={BASE_URL}
         />
       )}
+      <ImportModal isOpen={isImportModalOpen} onClose={() => setIsImportModalOpen(false)} onImportSuccess={handleImportSuccess} baseUrl={BASE_URL} updateExisting={false} skipInvalidRows={true} />
 
       {/* Delete Confirmation Modal */}
       {deleteConfirm.show && (

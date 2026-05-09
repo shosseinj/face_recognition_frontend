@@ -1,3 +1,4 @@
+// src/app/components/hooks/useWebSocket.ts
 import { useState, useCallback, useRef, useEffect } from "react";
 
 const AI_WS_URL = "ws://127.0.0.1:9000/ws/1";

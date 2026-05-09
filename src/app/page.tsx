@@ -437,7 +437,7 @@ export default function Home() {
   // Define your cameras
   const allCameras = [
     { id: "0", name: "دوربین اصلی", location: "ورودی اصلی" },
-    // { id: "1", name: "دوربین سالن", location: "سالن شرقی" },
+    { id: "1", name: "دوربین سالن", location: "سالن شرقی" },
     // { id: "2", name: "دوربین راهرو", location: "راهرو شمالی" },
     // { id: "3", name: "دوربین پشتی", location: "محوطه پشتی" },
   ];
