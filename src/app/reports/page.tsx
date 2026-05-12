@@ -3,8 +3,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useTheme } from "../providers/ThemeProvider";
-import Header from "../components/layout/Header";
+import Layout from "../components/layout/Layout"; // Changed: Import Layout instead of Header
 import AGReportTable, { ReportData } from "../components/reports/AGReportTable";
 import PersianDatePicker from "../components/ui/PersianDatePicker";
 import ComboBox from "../components/ui/ComboBox";
@@ -47,7 +46,6 @@ const convertToReportData = (log: DetectionLog): ReportData => {
 
 export default function ReportsPage() {
   const router = useRouter();
-  const { theme } = useTheme();
 
   // Report states
   const [dailyReports, setDailyReports] = useState<ReportData[]>([]);
@@ -331,123 +329,97 @@ export default function ReportsPage() {
     }
   };
 
-  // Theme-aware styles
-  const glassStyle = {
-    background: theme === "dark" ? "rgba(16, 18, 27, 0.7)" : "rgba(255, 255, 255, 0.7)",
-    backdropFilter: "blur(12px)",
-    border: theme === "dark" ? "1px solid rgba(255, 255, 255, 0.1)" : "1px solid rgba(0, 0, 0, 0.1)",
-    boxShadow: theme === "dark" ? "0 8px 32px rgba(0, 0, 0, 0.3)" : "0 8px 32px rgba(0, 0, 0, 0.1)",
-  };
-
-  const textColors = {
-    primary: theme === "dark" ? "#ffffff" : "#1e293b",
-    secondary: theme === "dark" ? "#94a3b8" : "#64748b",
-    accent: theme === "dark" ? "#00d4ff" : "#3b82f6",
-  };
-
   const styles = {
-    container: {
-      minHeight: "100vh",
-      background: theme === "dark" ? "linear-gradient(135deg, #0a0a0f 0%, #111827 50%, #0f172a 100%)" : "linear-gradient(135deg, #f6f6fcff 0%, #c8f1f7ff 50%, #f6ffffff 100%)",
-      color: textColors.primary,
-      fontFamily: "'Vazir', Tahoma, Arial, sans-serif",
-      padding: "8px",
-      direction: "rtl" as const,
-      display: "flex",
-      flexDirection: "column" as const,
-    },
     mainContent: {
       maxWidth: "1800px",
       margin: "0 auto",
       width: "100%",
       flex: 1,
-      display: "flex",
+      display: "flex" as const,
       flexDirection: "column" as const,
       gap: "6px",
     },
     topBar: {
-      ...glassStyle,
       padding: "16px 20px",
       borderRadius: "16px",
       marginBottom: "8px",
-      display: "flex",
-      alignItems: "center",
+      display: "flex" as const,
+      alignItems: "center" as const,
       gap: "24px",
       flexWrap: "wrap" as const,
       position: "relative" as const,
       zIndex: 5,
     },
     reportTypeSelector: {
-      display: "flex",
+      display: "flex" as const,
       gap: "12px",
       minWidth: "320px",
     },
     reportTypeButton: (isActive: boolean) => ({
       padding: "10px 28px",
       borderRadius: "12px",
-      background: isActive ? (theme === "dark" ? "linear-gradient(135deg, #00d4ff, #0088ff)" : "linear-gradient(135deg, #3b82f6, #2563eb)") : theme === "dark" ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.05)",
-      color: isActive ? "white" : textColors.secondary,
+      background: isActive ? "linear-gradient(135deg, #3b82f6, #2563eb)" : "rgba(255, 255, 255, 0.05)",
+      color: isActive ? "white" : "#94a3b8",
       border: "none",
-      cursor: "pointer",
-      fontWeight: "600",
+      cursor: "pointer" as const,
+      fontWeight: "600" as const,
       fontSize: "0.95rem",
       transition: "all 0.2s ease",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
+      display: "flex" as const,
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
       gap: "8px",
       whiteSpace: "nowrap" as const,
       minWidth: "120px",
-      boxShadow: isActive ? "0 4px 12px rgba(0, 212, 255, 0.3)" : "none",
+      boxShadow: isActive ? "0 4px 12px rgba(59, 130, 246, 0.3)" : "none",
     }),
     filterSection: {
-      display: "flex",
-      alignItems: "center",
+      display: "flex" as const,
+      alignItems: "center" as const,
       gap: "20px",
       flex: 1,
       flexWrap: "wrap" as const,
     },
     filterGroup: {
-      display: "flex",
-      alignItems: "center",
+      display: "flex" as const,
+      alignItems: "center" as const,
       gap: "12px",
       minWidth: "220px",
     },
     filterLabel: {
-      color: textColors.secondary,
+      color: "#94a3b8",
       fontSize: "0.85rem",
-      fontWeight: "600",
+      fontWeight: "600" as const,
       whiteSpace: "nowrap" as const,
       letterSpacing: "0.3px",
     },
     autoRefresh: {
-      display: "flex",
-      alignItems: "center",
+      display: "flex" as const,
+      alignItems: "center" as const,
       gap: "8px",
-      color: textColors.accent,
+      color: "#3b82f6",
       fontSize: "0.85rem",
       whiteSpace: "nowrap" as const,
       marginRight: "auto",
-      background: theme === "dark" ? "rgba(0, 212, 255, 0.1)" : "rgba(59, 130, 246, 0.1)",
+      background: "rgba(59, 130, 246, 0.1)",
       padding: "6px 16px",
       borderRadius: "30px",
-      border: `1px solid ${textColors.accent}20`,
+      border: "1px solid rgba(59, 130, 246, 0.125)",
     },
     tableContainer: {
-      ...glassStyle,
       borderRadius: "16px",
-      overflow: "hidden",
+      overflow: "hidden" as const,
       flex: 1,
-      display: "flex",
+      display: "flex" as const,
       flexDirection: "column" as const,
       minHeight: "0",
       height: "calc(100vh - 180px)",
     },
     loadingOverlay: {
-      display: "flex",
+      display: "flex" as const,
       flexDirection: "column" as const,
-      alignItems: "center",
-      justifyContent: "center",
+      alignItems: "center" as const,
+      justifyContent: "center" as const,
       padding: "40px",
       textAlign: "center" as const,
       flex: 1,
@@ -456,15 +428,14 @@ export default function ReportsPage() {
     spinner: {
       width: "44px",
       height: "44px",
-      border: `3px solid ${theme === "dark" ? "rgba(0, 212, 255, 0.2)" : "rgba(59, 130, 246, 0.2)"}`,
-      borderTop: `3px solid ${textColors.accent}`,
+      border: "3px solid rgba(59, 130, 246, 0.2)",
+      borderTop: "3px solid #3b82f6",
       borderRadius: "50%",
       animation: "spin 1s linear infinite",
     },
     errorMessage: {
       textAlign: "center" as const,
       padding: "40px",
-      ...glassStyle,
       borderRadius: "16px",
       margin: "16px",
     },
@@ -494,7 +465,7 @@ export default function ReportsPage() {
   };
 
   return (
-    <div style={styles.container}>
+    <Layout title="📊 سیستم گزارش‌گیری پیشرفته" subtitle="گزارش‌های دقیق از حضور و تشخیص چهره" showHeader={true} showFooter={true}>
       <style>
         {`
           @keyframes spin {
@@ -506,23 +477,8 @@ export default function ReportsPage() {
             transform: translateY(-2px);
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
           }
-          
-          ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-          }
-          ::-webkit-scrollbar-track {
-            background: ${theme === "dark" ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.05)"};
-            border-radius: 4px;
-          }
-          ::-webkit-scrollbar-thumb {
-            background: ${theme === "dark" ? "linear-gradient(180deg, #00d4ff, #a855f7)" : "linear-gradient(180deg, #3b82f6, #7c3aed)"};
-            border-radius: 4px;
-          }
         `}
       </style>
-
-      <Header title="📊 سیستم گزارش‌گیری پیشرفته" subtitle="گزارش‌های دقیق از حضور و تشخیص چهره" showReportsButton={false} showAttendanceButton={true} showThemeToggle={true} showBackButton={true} />
 
       <div style={styles.mainContent}>
         {/* Top Bar */}
@@ -619,17 +575,17 @@ export default function ReportsPage() {
             {!isAGGridLoaded ? (
               <div style={styles.loadingOverlay}>
                 <div style={styles.spinner} />
-                <p style={{ color: textColors.accent, fontSize: "0.95rem" }}>در حال بارگذاری AG Grid...</p>
+                <p style={{ color: "#3b82f6", fontSize: "0.95rem" }}>در حال بارگذاری AG Grid...</p>
               </div>
             ) : isLoading ? (
               <div style={styles.loadingOverlay}>
                 <div style={styles.spinner} />
-                <p style={{ color: textColors.accent, fontSize: "0.95rem" }}>در حال دریافت اطلاعات...</p>
+                <p style={{ color: "#3b82f6", fontSize: "0.95rem" }}>در حال دریافت اطلاعات...</p>
               </div>
             ) : getReportData().length === 0 ? (
               <div style={styles.errorMessage}>
-                <div style={{ ...styles.errorIcon, color: textColors.secondary }}>📭</div>
-                <p style={{ color: textColors.secondary, fontSize: "0.95rem" }}>هیچ داده‌ای برای {getReportTitle()} یافت نشد.</p>
+                <div style={{ ...styles.errorIcon, color: "#94a3b8" }}>📭</div>
+                <p style={{ color: "#94a3b8", fontSize: "0.95rem" }}>هیچ داده‌ای برای {getReportTitle()} یافت نشد.</p>
               </div>
             ) : (
               <AGReportTable data={getReportData()} loading={isLoading} title={getReportTitle()} />
@@ -637,6 +593,6 @@ export default function ReportsPage() {
           </div>
         </div>
       </div>
-    </div>
+    </Layout>
   );
 }

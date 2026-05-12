@@ -15,6 +15,7 @@ export const URLs = {
     detections: "http://127.0.0.1:9000/api/v1/detections",
     persons: "http://127.0.0.1:9000/api/v1/persons",
     reports: "http://127.0.0.1:9000/api/v1/reports",
+    rooms: "http://127.0.0.1:9000/api/v1/rooms",
   },
 
   // WebSocket URLs

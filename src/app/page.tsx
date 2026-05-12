@@ -400,14 +400,11 @@ import { useRouter } from "next/navigation";
 import "vazir-font/dist/font-face.css";
 import PersonPanel from "./components/panels/PersonPanel";
 import VideoPlayer from "./components/video/VideoPlayer";
-import Header from "./components/layout/Header";
-import Footer from "./components/layout/Footer";
+import Layout from "./components/layout/Layout";
 import { useRealtimePersons } from "./components/hooks/useRealtimePersons";
-import { useTheme } from "./providers/ThemeProvider";
 
 export default function Home() {
   const router = useRouter();
-  const { theme } = useTheme();
   const [spotlightCameraId, setSpotlightCameraId] = useState<string | null>(null);
 
   const { guests, employees, isLoading: personsLoading, error: personsError, refresh: refreshPersons } = useRealtimePersons();
@@ -425,27 +422,9 @@ export default function Home() {
     router.push(url);
   };
 
-  const getBackgroundStyle = () => {
-    if (theme === "dark") {
-      return "linear-gradient(135deg, #0a0a0f 0%, #111827 50%, #0f172a 100%)";
-    }
-    return "linear-gradient(135deg, #f0f9ff 0%, #e6f0fa 50%, #f5f9ff 100%)";
-  };
+  const allCameras = [{ id: "0", name: "دوربین اصلی", location: "ورودی اصلی" }];
 
-  const textColor = theme === "dark" ? "#ffffff" : "#1e293b";
-
-  // Define your cameras
-  const allCameras = [
-    { id: "0", name: "دوربین اصلی", location: "ورودی اصلی" },
-    { id: "1", name: "دوربین سالن", location: "سالن شرقی" },
-    // { id: "2", name: "دوربین راهرو", location: "راهرو شمالی" },
-    // { id: "3", name: "دوربین پشتی", location: "محوطه پشتی" },
-  ];
-
-  // Get spotlight camera or use first one
   const spotlightCamera = spotlightCameraId ? allCameras.find((c) => c.id === spotlightCameraId) : null;
-
-  // Other cameras (all except spotlight)
   const otherCameras = spotlightCameraId ? allCameras.filter((c) => c.id !== spotlightCameraId) : [];
 
   const handleCameraClick = (cameraId: string) => {
@@ -457,207 +436,112 @@ export default function Home() {
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: getBackgroundStyle(),
-        color: textColor,
-        fontFamily: "'Vazir', Tahoma, Arial, sans-serif",
-        padding: "15px",
-        overflow: "hidden",
-        direction: "rtl",
-        transition: "background 0.3s ease, color 0.3s ease",
-        display: "flex",
-        flexDirection: "column",
-        height: "100vh",
-      }}
-    >
-      <style>
-        {`
-          body {
-            overflow: hidden !important;
-            margin: 0;
-            padding: 0;
-            height: 100vh;
-          }
-
-          .main-container {
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-          }
-
-          .main-layout {
-            display: flex;
-            gap: 15px;
-            flex: 1;
-            min-height: 0;
-            overflow: hidden;
-            width: 100%;
-            max-width: 100%;
-            align-items: stretch;
-          }
-
-          .side-column {
-            flex: 0 0 ${PANEL_WIDTH}px;
-            width: ${PANEL_WIDTH}px;
-            display: flex;
-            flex-direction: column;
-            min-height: 0;
-            height: 100%;
-            overflow: hidden;
-            transition: all 0.3s ease;
-          }
-
-          .video-column {
-            flex: 1;
-            min-width: 0;
-            min-height: 0;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-          }
-
-          .spotlight-layout {
-            display: flex;
-            gap: 15px;
-            height: 100%;
-            min-height: 0;
-          }
-
-          .spotlight-main {
-            flex: 2;
-            min-width: 0;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-          }
-
-          .spotlight-sidebar {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            overflow-y: auto;
-            min-height: 0;
-          }
-          
-          /* This ensures each sidebar video takes appropriate height */
-          .spotlight-sidebar > div {
-            flex: 0 0 auto;
-          }
-          
-          /* For exactly 3 sidebar cameras, distribute height evenly */
-          .spotlight-sidebar.has-3-cameras > div {
-            flex: 1;
-            min-height: 0;
-          }
-
-          .grid-layout {
-            display: grid;
-            grid-template-columns: ${allCameras.length === 1 ? "1fr" : "repeat(2, 1fr)"};
-            gap: 15px;
-            height: 100%;
-            overflow: auto;
-            padding: 2px;
-          }
-
-          @media (max-width: 1400px) {
-            .side-column {
-              flex: 0 0 ${PANEL_WIDTH * 0.95}px;
-              width: ${PANEL_WIDTH * 0.95}px;
-            }
-          }
-
-          @media (max-width: 768px) {
-            .main-layout {
-              flex-direction: column;
-            }
-            .side-column {
-              flex: 0 0 auto;
-              width: 100%;
-              max-height: 35vh;
-            }
-            .spotlight-layout {
-              flex-direction: column;
-            }
-            .spotlight-sidebar {
-              flex-direction: row;
-              overflow-x: auto;
-            }
-            .grid-layout {
-              grid-template-columns: 1fr;
-            }
-          }
-        `}
-      </style>
-
-      <div className="main-container">
-        <Header title="⚡ هوش مصنوعی نیکان" subtitle="سیستم تشخیص چهره هوشمند" showReportsButton={true} showThemeToggle={true} showCreatePersonButton={true} showAttendanceButton={true} showAreasButton={true} />
-
-        <div className="main-layout">
-          {/* Right Column - Guests */}
-          <div className="side-column">
-            <PersonPanel
-              title="مهمان/ناشناس"
-              subtitle="افراد ناشناس شناسایی شده"
-              persons={guests}
-              isLoading={personsLoading && guests.length === 0}
-              error={personsError}
-              onRefresh={refreshPersons}
-              onPersonClick={handlePersonClick}
-              emptyMessage="هنوز مهمانی شناسایی نشده"
-              maxVisibleCards={4}
-              height="100%"
-              scale={PANEL_SCALE}
-            />
-          </div>
-
-          {/* Center Column - Video with Spotlight Feature */}
-          <div className="video-column">
-            {spotlightCamera && otherCameras.length > 0 ? (
-              // SPOTLIGHT MODE: Big main camera + smaller side cameras
-              <div className="spotlight-layout">
-                <div className="spotlight-main">
-                  <VideoPlayer cameraId={spotlightCamera.id} title={`${spotlightCamera.name} - ${spotlightCamera.location}`} isSpotlight={true} onClick={() => handleCameraClick(spotlightCamera.id)} />
-                </div>
-                <div className={`spotlight-sidebar ${otherCameras.length === 3 ? "has-3-cameras" : ""}`}>
-                  {otherCameras.map((camera) => (
-                    <VideoPlayer key={camera.id} cameraId={camera.id} title={`${camera.name}`} compact={true} onClick={() => handleCameraClick(camera.id)} />
-                  ))}
-                </div>
-              </div>
-            ) : (
-              // GRID MODE: All cameras in grid
-              <div className="grid-layout">
-                {allCameras.map((camera) => (
-                  <VideoPlayer key={camera.id} cameraId={camera.id} title={`${camera.name} - ${camera.location}`} compact={allCameras.length > 2} isSpotlight={spotlightCameraId === camera.id} onClick={() => handleCameraClick(camera.id)} />
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Left Column - Employees */}
-          <div className="side-column">
-            <PersonPanel
-              title="کارکنان"
-              subtitle="افراد شناخته شده"
-              persons={employees}
-              isLoading={personsLoading && employees.length === 0}
-              error={personsError}
-              onRefresh={refreshPersons}
-              onPersonClick={handlePersonClick}
-              emptyMessage="هنوز همکاری شناسایی نشده"
-              maxVisibleCards={4}
-              height="100%"
-              scale={PANEL_SCALE}
-              imageWidth={180}
-            />
-          </div>
+    <Layout title="⚡ هوش مصنوعی نیکان" subtitle="سیستم تشخیص چهره هوشمند" showHeader={true} showFooter={true}>
+      <div
+        style={{
+          display: "flex",
+          gap: "15px",
+          flex: 1,
+          minHeight: 0,
+          overflow: "hidden",
+          width: "100%",
+          alignItems: "stretch",
+        }}
+      >
+        {/* Right Column - Guests */}
+        <div
+          style={{
+            flex: `0 0 ${PANEL_WIDTH}px`,
+            width: `${PANEL_WIDTH}px`,
+            display: "flex",
+            flexDirection: "column",
+            minHeight: 0,
+            height: "100%",
+            overflow: "hidden",
+          }}
+        >
+          <PersonPanel
+            title="مهمان/ناشناس"
+            subtitle="افراد ناشناس شناسایی شده"
+            persons={guests}
+            isLoading={personsLoading && guests.length === 0}
+            error={personsError}
+            onRefresh={refreshPersons}
+            onPersonClick={handlePersonClick}
+            emptyMessage="هنوز مهمانی شناسایی نشده"
+            maxVisibleCards={4}
+            height="100%"
+            scale={PANEL_SCALE}
+          />
         </div>
 
-        <Footer fastApiUrl={"http://127.0.0.1:9000"} wsUrl={"ws://127.0.0.1:9000/ws/video"} totalPersons={guests.length + employees.length} />
+        {/* Center Column - Video */}
+        <div
+          style={{
+            flex: 1,
+            minWidth: 0,
+            minHeight: 0,
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
+          }}
+        >
+          {spotlightCamera && otherCameras.length > 0 ? (
+            <div style={{ display: "flex", gap: "15px", height: "100%", minHeight: 0 }}>
+              <div style={{ flex: 2, minWidth: 0, height: "100%", display: "flex", flexDirection: "column" }}>
+                <VideoPlayer cameraId={spotlightCamera.id} title={`${spotlightCamera.name} - ${spotlightCamera.location}`} isSpotlight={true} onClick={() => handleCameraClick(spotlightCamera.id)} />
+              </div>
+              <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "12px", overflowY: "auto", minHeight: 0 }}>
+                {otherCameras.map((camera) => (
+                  <VideoPlayer key={camera.id} cameraId={camera.id} title={`${camera.name}`} compact={true} onClick={() => handleCameraClick(camera.id)} />
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: allCameras.length === 1 ? "1fr" : "repeat(2, 1fr)",
+                gap: "15px",
+                height: "100%",
+                overflow: "auto",
+                padding: "2px",
+              }}
+            >
+              {allCameras.map((camera) => (
+                <VideoPlayer key={camera.id} cameraId={camera.id} title={`${camera.name} - ${camera.location}`} compact={allCameras.length > 2} isSpotlight={spotlightCameraId === camera.id} onClick={() => handleCameraClick(camera.id)} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Left Column - Employees */}
+        <div
+          style={{
+            flex: `0 0 ${PANEL_WIDTH}px`,
+            width: `${PANEL_WIDTH}px`,
+            display: "flex",
+            flexDirection: "column",
+            minHeight: 0,
+            height: "100%",
+            overflow: "hidden",
+          }}
+        >
+          <PersonPanel
+            title="کارکنان"
+            subtitle="افراد شناخته شده"
+            persons={employees}
+            isLoading={personsLoading && employees.length === 0}
+            error={personsError}
+            onRefresh={refreshPersons}
+            onPersonClick={handlePersonClick}
+            emptyMessage="هنوز همکاری شناسایی نشده"
+            maxVisibleCards={4}
+            height="100%"
+            scale={PANEL_SCALE}
+            imageWidth={180}
+          />
+        </div>
       </div>
 
       {/* Status Bar */}
@@ -666,13 +550,14 @@ export default function Home() {
           position: "fixed",
           bottom: "20px",
           right: "20px",
-          background: theme === "dark" ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.9)",
+          background: "rgba(0,0,0,0.7)",
           padding: "6px 12px",
           borderRadius: "20px",
           fontSize: "11px",
           zIndex: 1000,
           display: "flex",
           gap: "12px",
+          color: "white",
         }}
       >
         <span>📹 {allCameras.length} دوربین فعال</span>
@@ -688,6 +573,6 @@ export default function Home() {
           </span>
         )}
       </div>
-    </div>
+    </Layout>
   );
 }

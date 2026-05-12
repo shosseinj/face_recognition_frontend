@@ -1,9 +1,10 @@
 // src/app/components/layout/Layout.tsx
 "use client";
 
-import React, { ReactNode } from "react";
+import React, { ReactNode, useState } from "react";
 import Header from "./Header";
 import Footer from "./Footer";
+import Sidebar from "./Sidebar";
 import { useTheme } from "../../providers/ThemeProvider";
 
 type LayoutProps = {
@@ -14,6 +15,7 @@ type LayoutProps = {
   wsUrl?: string;
   showHeader?: boolean;
   showFooter?: boolean;
+  fullWidth?: boolean; // Add this prop to control container width
 };
 
 const Layout: React.FC<LayoutProps> = ({
@@ -24,8 +26,18 @@ const Layout: React.FC<LayoutProps> = ({
   wsUrl = "ws://192.168.10.6:8080",
   showHeader = true,
   showFooter = true,
+  fullWidth = true, // Default to true for full width
 }) => {
-  const { theme } = useTheme(); // Move inside component
+  const { theme } = useTheme();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  const handleMenuClick = () => {
+    setIsSidebarOpen(!isSidebarOpen);
+  };
+
+  const handleCloseSidebar = () => {
+    setIsSidebarOpen(false);
+  };
 
   return (
     <div
@@ -34,7 +46,7 @@ const Layout: React.FC<LayoutProps> = ({
         background: theme === "dark" ? "linear-gradient(135deg, #0a0a0f 0%, #111827 50%, #0f172a 100%)" : "linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 50%, #f8fafc 100%)",
         color: theme === "dark" ? "#ffffff" : "#1e293b",
         fontFamily: "'Vazir', Tahoma, Arial, sans-serif",
-        padding: "20px",
+        padding: "15px", // Match your original padding
         overflowX: "hidden",
         direction: "rtl",
         display: "flex",
@@ -55,7 +67,6 @@ const Layout: React.FC<LayoutProps> = ({
             border-radius: 4px;
           }
           
-          /* Prevent body scroll */
           body {
             overflow: hidden;
             margin: 0;
@@ -64,31 +75,22 @@ const Layout: React.FC<LayoutProps> = ({
         `}
       </style>
 
-      <div
+      {showHeader && <Header title={title} subtitle={subtitle} onMenuClick={handleMenuClick} />}
+
+      <main
         style={{
-          maxWidth: "1400px",
-          margin: "0 auto",
-          width: "100%",
-          height: "100vh",
+          flex: 1,
+          minHeight: 0,
           display: "flex",
           flexDirection: "column",
         }}
       >
-        {showHeader && <Header title={title} subtitle={subtitle} />}
+        {children}
+      </main>
 
-        <main
-          style={{
-            flex: 1,
-            minHeight: 0, // Critical for flex children
-            display: "flex",
-            flexDirection: "column",
-          }}
-        >
-          {children}
-        </main>
+      {showFooter && <Footer fastApiUrl={fastApiUrl} wsUrl={wsUrl} totalPersons={0} />}
 
-        {showFooter && <Footer fastApiUrl={fastApiUrl} wsUrl={wsUrl} totalPersons={0} />}
-      </div>
+      <Sidebar isOpen={isSidebarOpen} onClose={handleCloseSidebar} />
     </div>
   );
 };

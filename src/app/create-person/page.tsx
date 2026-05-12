@@ -1,11 +1,10 @@
-//create-person/page.tsx
+// src/app/create-person/page.tsx
 "use client";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import "vazir-font/dist/font-face.css";
-import { useTheme } from "../providers/ThemeProvider";
-import Header from "../components/layout/Header";
+import Layout from "../components/layout/Layout"; // Changed: Import Layout instead of Header
 import AGGridTable from "../components/ui/AGGridTable";
 import PersonModal from "../components/modals/PersonModal";
 import ImageModal from "../components/modals/ImageModal";
@@ -42,7 +41,6 @@ type PersonnelWithImages = {
 
 export default function CreatePersonPage() {
   const router = useRouter();
-  const { theme } = useTheme();
 
   // State for personnel data
   const [personnel, setPersonnel] = useState<Personnel[]>([]);
@@ -172,18 +170,32 @@ export default function CreatePersonPage() {
     try {
       setError("");
 
+      // Extract values from FormData
+      const fname = formData.get("fname");
+      const lname = formData.get("lname");
+      const national_code = formData.get("national_code");
+      const staff = formData.get("staff");
+      const department = formData.get("department");
+
+      // Validate required fields
+      if (!fname || !lname || !national_code) {
+        throw new Error("فیلدهای نام، نام خانوادگی و کد ملی الزامی هستند");
+      }
+
+      const payload = {
+        fname: fname.toString(),
+        lname: lname.toString(),
+        national_code: national_code.toString(),
+        staff: staff === "true",
+        department: department ? department.toString() : null,
+      };
+
       const response = await fetch(`${BASE_URL}/personnel/${editingPerson.id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          fname: formData.get("fname"),
-          lname: formData.get("lname"),
-          national_code: formData.get("national_code"),
-          staff: formData.get("staff") === "true",
-          department: formData.get("department") || null,
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
@@ -203,7 +215,7 @@ export default function CreatePersonPage() {
     } catch (error) {
       console.error("Error updating personnel:", error);
       setError(error instanceof Error ? error.message : "خطا در به‌روزرسانی شخص");
-      throw error;
+      throw error; // Re-throw so the modal knows there was an error
     }
   };
 
@@ -395,7 +407,7 @@ export default function CreatePersonPage() {
             <button 
               class="images-btn" 
               data-person-id="${params.data.id}"
-              style="background: ${theme === "dark" ? "rgba(168, 85, 247, 0.2)" : "rgba(147, 51, 234, 0.1)"}; border: none; border-radius: 4px; padding: 4px 8px; color: ${theme === "dark" ? "#a855f7" : "#7c3aed"}; cursor: pointer; font-family: 'Vazir', Tahoma, Arial, sans-serif; font-size: 12px;"
+              style="background: rgba(168, 85, 247, 0.2); border: none; border-radius: 4px; padding: 4px 8px; color: #a855f7; cursor: pointer; font-family: 'Vazir', Tahoma, Arial, sans-serif; font-size: 12px;"
             >
               🖼️ تصاویر
             </button>
@@ -427,7 +439,7 @@ export default function CreatePersonPage() {
             <button 
               class="edit-btn" 
               data-person-id="${person.id}"
-              style="background: ${theme === "dark" ? "rgba(0, 212, 255, 0.1)" : "rgba(59, 130, 246, 0.1)"}; border: none; border-radius: 4px; padding: 4px 8px; color: ${theme === "dark" ? "#00d4ff" : "#3b82f6"}; cursor: pointer; font-family: 'Vazir', Tahoma, Arial, sans-serif; font-size: 12px;"
+              style="background: rgba(59, 130, 246, 0.1); border: none; border-radius: 4px; padding: 4px 8px; color: #3b82f6; cursor: pointer; font-family: 'Vazir', Tahoma, Arial, sans-serif; font-size: 12px;"
             >
               ✏️ ویرایش
             </button>
@@ -491,43 +503,17 @@ export default function CreatePersonPage() {
     return () => document.removeEventListener("click", handleGridClick);
   }, [personnel]);
 
-  // Theme-aware styles
-  const getBackgroundStyle = () => {
-    if (theme === "dark") {
-      return "linear-gradient(135deg, #0a0a0f 0%, #111827 50%, #0f172a 100%)";
-    }
-    return "linear-gradient(135deg, #f0f9ff 0%, #e6f0fa 50%, #f5f9ff 100%)";
-  };
-
-  const textColor = theme === "dark" ? "#ffffff" : "#1e293b";
-
   const glassStyle = {
-    background: theme === "dark" ? "rgba(16, 18, 27, 0.7)" : "rgba(255, 255, 255, 0.7)",
+    background: "rgba(16, 18, 27, 0.7)",
     backdropFilter: "blur(12px)",
-    border: theme === "dark" ? "1px solid rgba(255, 255, 255, 0.1)" : "1px solid rgba(0, 0, 0, 0.1)",
-    boxShadow: theme === "dark" ? "0 8px 32px rgba(0, 0, 0, 0.3)" : "0 8px 32px rgba(0, 0, 0, 0.1)",
+    border: "1px solid rgba(255, 255, 255, 0.1)",
+    boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)",
   };
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: getBackgroundStyle(),
-        color: textColor,
-        fontFamily: "'Vazir', Tahoma, Arial, sans-serif",
-        padding: "12px",
-        direction: "rtl",
-        display: "flex",
-        flexDirection: "column",
-      }}
-    >
+    <Layout title="➕ مدیریت اشخاص" subtitle="ایجاد، ویرایش و حذف اشخاص در سیستم تشخیص چهره" showHeader={true} showFooter={true}>
       <style>
         {`
-          body {
-            margin: 0;
-            padding: 0;
-          }
-          
           @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
@@ -537,40 +523,26 @@ export default function CreatePersonPage() {
             transform: translateY(-2px);
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
           }
-          
-          ::-webkit-scrollbar {
-            width: 6px;
-          }
-          ::-webkit-scrollbar-track {
-            background: ${theme === "dark" ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.05)"};
-            border-radius: 4px;
-          }
-          ::-webkit-scrollbar-thumb {
-            background: ${theme === "dark" ? "linear-gradient(180deg, #00d4ff, #a855f7)" : "linear-gradient(180deg, #3b82f6, #7c3aed)"};
-            border-radius: 4px;
-          }
         `}
       </style>
-
-      <Header title="➕ مدیریت اشخاص" subtitle="ایجاد، ویرایش و حذف اشخاص در سیستم تشخیص چهره" showReportsButton={true} showThemeToggle={true} showBackButton={true} showCreatePersonButton={false} />
 
       <div style={{ maxWidth: "1400px", margin: "0 auto", width: "100%", flex: 1, padding: "20px 0" }}>
         {/* Main Content Card */}
         <div style={{ ...glassStyle, borderRadius: "16px", padding: "24px" }}>
           {/* Header with Create Button */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px", flexWrap: "wrap", gap: "12px" }}>
             <div>
-              <h2 style={{ fontSize: "1.3rem", fontWeight: "700", color: theme === "dark" ? "#00d4ff" : "#3b82f6", margin: 0 }}>📋 لیست اشخاص</h2>
-              <p style={{ fontSize: "0.85rem", color: theme === "dark" ? "#94a3b8" : "#64748b", marginTop: "4px" }}>مجموعاً {personnel.length} شخص در سیستم ثبت شده است</p>
+              <h2 style={{ fontSize: "1.3rem", fontWeight: "700", color: "#00d4ff", margin: 0 }}>📋 لیست اشخاص</h2>
+              <p style={{ fontSize: "0.85rem", color: "#94a3b8", marginTop: "4px" }}>مجموعاً {personnel.length} شخص در سیستم ثبت شده است</p>
             </div>
 
-            <div style={{ display: "flex", gap: "12px" }}>
+            <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
               {/* New Import Button */}
               <button
                 onClick={() => setIsImportModalOpen(true)}
                 style={{
                   padding: "12px 24px",
-                  background: theme === "dark" ? "linear-gradient(135deg, #8b5cf6, #6d28d9)" : "linear-gradient(135deg, #a855f7, #7c3aed)",
+                  background: "linear-gradient(135deg, #8b5cf6, #6d28d9)",
                   color: "white",
                   border: "none",
                   borderRadius: "10px",
@@ -593,7 +565,7 @@ export default function CreatePersonPage() {
                 onClick={openCreateModal}
                 style={{
                   padding: "12px 24px",
-                  background: theme === "dark" ? "linear-gradient(135deg, #10b981, #059669)" : "linear-gradient(135deg, #22c55e, #16a34a)",
+                  background: "linear-gradient(135deg, #10b981, #059669)",
                   color: "white",
                   border: "none",
                   borderRadius: "10px",
@@ -732,7 +704,7 @@ export default function CreatePersonPage() {
           <div style={{ ...glassStyle, padding: "24px", borderRadius: "16px", maxWidth: "400px", width: "90%" }} onClick={(e) => e.stopPropagation()}>
             <div style={{ fontSize: "1.1rem", fontWeight: "700", color: "#ef4444", marginBottom: "16px", textAlign: "center" }}>{deleteConfirm.type === "person" ? "🗑️ تأیید حذف شخص" : "🗑️ تأیید حذف تصویر"}</div>
 
-            <p style={{ textAlign: "center", marginBottom: "24px", color: textColor }}>
+            <p style={{ textAlign: "center", marginBottom: "24px", color: "#ffffff" }}>
               {deleteConfirm.type === "person" ? (
                 <>
                   آیا از حذف شخص <strong>"{deleteConfirm.personnelName}"</strong> اطمینان دارید؟
@@ -763,8 +735,8 @@ export default function CreatePersonPage() {
                 style={{
                   padding: "10px 24px",
                   background: "transparent",
-                  color: textColor,
-                  border: `1px solid ${theme === "dark" ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.2)"}`,
+                  color: "#ffffff",
+                  border: "1px solid rgba(255,255,255,0.2)",
                   borderRadius: "8px",
                   cursor: "pointer",
                   fontWeight: "600",
@@ -777,6 +749,6 @@ export default function CreatePersonPage() {
           </div>
         </div>
       )}
-    </div>
+    </Layout>
   );
 }

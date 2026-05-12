@@ -3,8 +3,8 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useTheme } from "../providers/ThemeProvider";
-import Header from "../components/layout/Header";
+import Layout from "../components/layout/Layout"; // Changed: Import Layout instead of Header
+import CreateAreaRoomModal from "../components/modals/CreateAreaRoomModal";
 
 interface Point {
   x: number;
@@ -15,17 +15,32 @@ interface Area {
   id: number;
   points: Point[];
   name: string;
+  roomId?: number;
+}
+
+interface RoomFormData {
+  room_number: string;
+  room_name: string;
+  room_type: string;
+  description: string;
+  polygon: number[][];
+  camera_id: number;
 }
 
 export default function AreaManagementPage() {
   const router = useRouter();
-  const { theme } = useTheme();
   const [areas, setAreas] = useState<Area[]>([]);
   const [currentPoints, setCurrentPoints] = useState<Point[]>([]);
   const [currentAreaName, setCurrentAreaName] = useState("");
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Room modal state
+  const [isRoomModalOpen, setIsRoomModalOpen] = useState(false);
+  const [pendingPoints, setPendingPoints] = useState<Point[]>([]);
+  const [pendingAreaName, setPendingAreaName] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -35,11 +50,13 @@ export default function AreaManagementPage() {
   // Colors for different areas
   const colors = ["#ef4444", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#06b6d4", "#84cc16"];
 
+  const BASE_URL = "http://127.0.0.1:9000"; // Your FastAPI backend URL
+  const CAMERA_ID = 0; // Camera ID for the polygon
+
   // Connect to WebSocket and draw frames directly to canvas
   useEffect(() => {
     console.log("🔄 Connecting to WebSocket for area selection...");
 
-    // Connect to camera 0 (same as main page)
     const ws = new WebSocket("ws://127.0.0.1:9000/ws/0");
     ws.binaryType = "blob";
 
@@ -72,7 +89,6 @@ export default function AreaManagementPage() {
     ws.onclose = () => {
       console.log("WebSocket closed");
       setIsConnected(false);
-      // Try to reconnect
       setTimeout(() => {
         if (ws.readyState === WebSocket.CLOSED) {
           console.log("Reconnecting...");
@@ -103,23 +119,19 @@ export default function AreaManagementPage() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Set canvas size (use a default size if no frame yet)
     if (canvas.width === 0) {
       canvas.width = 800;
       canvas.height = 600;
     }
 
-    // Draw the latest video frame
     if (latestFrameRef.current) {
       const img = latestFrameRef.current;
-      // Update canvas size to match the image if needed
       if (canvas.width !== img.width || canvas.height !== img.height) {
         canvas.width = img.width;
         canvas.height = img.height;
       }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     } else {
-      // Draw placeholder
       ctx.fillStyle = "#1a1a2e";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "#64748b";
@@ -138,22 +150,18 @@ export default function AreaManagementPage() {
         }
         ctx.closePath();
 
-        // Fill with semi-transparent color
         ctx.fillStyle = colors[idx % colors.length] + "33";
         ctx.fill();
 
-        // Stroke
         ctx.strokeStyle = colors[idx % colors.length];
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        // Label
         ctx.fillStyle = colors[idx % colors.length];
         ctx.font = "bold 16px Vazir";
         ctx.shadowBlur = 0;
         ctx.fillText(area.name || `ناحیه ${area.id + 1}`, area.points[0].x, area.points[0].y - 10);
 
-        // Draw points
         area.points.forEach((point, i) => {
           ctx.beginPath();
           ctx.arc(point.x, point.y, 5, 0, 2 * Math.PI);
@@ -178,7 +186,6 @@ export default function AreaManagementPage() {
       ctx.lineWidth = 3;
       ctx.stroke();
 
-      // Draw points
       currentPoints.forEach((point, i) => {
         ctx.beginPath();
         ctx.arc(point.x, point.y, 6, 0, 2 * Math.PI);
@@ -190,13 +197,13 @@ export default function AreaManagementPage() {
       });
     }
 
-    // Draw instructions on canvas
+    // Draw instructions
     ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
-    ctx.fillRect(10, 10, 280, 160);
+    ctx.fillRect(10, 10, 300, 160);
     ctx.fillStyle = "#10b981";
     ctx.font = "12px Vazir";
     ctx.textAlign = "left";
-    const instructions = ["🖱️ کلیک چپ: اضافه کردن نقطه", `📍 نقاط فعلی: ${currentPoints.length} | نواحی: ${areas.length}`, "⏎ ENTER: ذخیره ناحیه (حداقل ۳ نقطه)", "🗑️ D: حذف آخرین نقطه", "❌ C: پاک کردن همه نقاط", "🔚 ESC: اتمام و ذخیره"];
+    const instructions = ["🖱️ کلیک چپ: اضافه کردن نقطه", `📍 نقاط فعلی: ${currentPoints.length} | نواحی: ${areas.length}`, "⏎ ENTER: ذخیره ناحیه و ایجاد اماکن (حداقل ۳ نقطه)", "🗑️ D: حذف آخرین نقطه", "❌ C: پاک کردن همه نقاط"];
     instructions.forEach((text, i) => {
       ctx.fillText(text, 20, 35 + i * 18);
     });
@@ -232,7 +239,6 @@ export default function AreaManagementPage() {
     const x = (e.clientX - rect.left) * scaleX;
     const y = (e.clientY - rect.top) * scaleY;
 
-    // Clamp to canvas bounds
     const clampedX = Math.max(0, Math.min(x, canvas.width));
     const clampedY = Math.max(0, Math.min(y, canvas.height));
 
@@ -241,29 +247,95 @@ export default function AreaManagementPage() {
     setTimeout(() => setMessage(null), 2000);
   };
 
-  // Save current area
-  const saveCurrentArea = () => {
+  // Save area and open room modal
+  const saveCurrentAreaAndOpenModal = () => {
     if (currentPoints.length < 3) {
-      setMessage({ type: "error", text: "هر ناحیه حداقل به ۳ نقطه نیاز دارد!" });
+      setMessage({ type: "error", text: "هر ناحیه حداقل به 3 نقطه نیاز دارد!" });
       setTimeout(() => setMessage(null), 3000);
       return;
     }
 
-    const areaName = currentAreaName.trim() || `ناحیه ${areas.length + 1}`;
+    // Store pending points for the modal
+    setPendingPoints([...currentPoints]);
+    setPendingAreaName(currentAreaName.trim() || `ناحیه ${areas.length + 1}`);
 
-    setAreas([
-      ...areas,
-      {
+    // Open the room creation modal
+    setIsRoomModalOpen(true);
+  };
+
+  // Send room data with polygon to backend
+  const handleCreateRoom = async (roomData: Omit<RoomFormData, "polygon" | "camera_id">) => {
+    setIsSubmitting(true);
+    setMessage(null);
+
+    try {
+      // Prepare polygon points in the required format [[x, y], [x, y], ...]
+      const polygonPoints = pendingPoints.map((point) => [Math.round(point.x), Math.round(point.y)]);
+
+      // Prepare request data exactly as the API expects
+      const requestData: RoomFormData = {
+        room_number: roomData.room_number,
+        room_name: roomData.room_name,
+        room_type: roomData.room_type,
+        description: roomData.description,
+        polygon: polygonPoints,
+        camera_id: CAMERA_ID,
+      };
+
+      console.log("Sending data to backend:", requestData);
+
+      // Send to backend API - POST /api/v1/rooms/
+      const response = await fetch(`${BASE_URL}/api/v1/rooms/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(requestData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || `HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      console.log("Backend response:", result);
+
+      // Add the area to local state with the created room ID
+      const newArea: Area = {
         id: areas.length,
-        points: [...currentPoints],
-        name: areaName,
-      },
-    ]);
+        points: pendingPoints,
+        name: pendingAreaName,
+        roomId: result.id,
+      };
 
-    setCurrentPoints([]);
-    setCurrentAreaName("");
-    setMessage({ type: "success", text: `✅ ناحیه "${areaName}" با ${currentPoints.length} نقطه ذخیره شد` });
-    setTimeout(() => setMessage(null), 3000);
+      setAreas([...areas, newArea]);
+
+      // Clear current points and area name
+      setCurrentPoints([]);
+      setCurrentAreaName("");
+
+      // Close modal
+      setIsRoomModalOpen(false);
+      setPendingPoints([]);
+      setPendingAreaName("");
+
+      setMessage({
+        type: "success",
+        text: `✅ اماکن "${roomData.room_name}" با موفقیت ایجاد شد! (شناسه: ${result.id})`,
+      });
+      setTimeout(() => setMessage(null), 3000);
+    } catch (err) {
+      console.error("Error creating room:", err);
+      setMessage({
+        type: "error",
+        text: err instanceof Error ? err.message : "خطا در ایجاد اماکن",
+      });
+      setTimeout(() => setMessage(null), 5000);
+      throw err;
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Handle keyboard shortcuts
@@ -271,7 +343,7 @@ export default function AreaManagementPage() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Enter") {
         e.preventDefault();
-        saveCurrentArea();
+        saveCurrentAreaAndOpenModal();
       } else if (e.key === "d" || e.key === "D") {
         if (currentPoints.length > 0) {
           setCurrentPoints(currentPoints.slice(0, -1));
@@ -282,10 +354,6 @@ export default function AreaManagementPage() {
         setCurrentPoints([]);
         setMessage({ type: "success", text: "همه نقاط پاک شدند" });
         setTimeout(() => setMessage(null), 1000);
-      } else if (e.key === "Escape") {
-        if (confirm("آیا از اتمام کار و ذخیره نواحی مطمئن هستید؟")) {
-          finishAndSave();
-        }
       }
     };
 
@@ -293,74 +361,8 @@ export default function AreaManagementPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [currentPoints, currentAreaName, areas]);
 
-  // Finish and save
-  const finishAndSave = async () => {
-    if (currentPoints.length >= 3) {
-      saveCurrentArea();
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-
-    const finalAreas =
-      areas.length > 0
-        ? areas
-        : currentPoints.length >= 3
-          ? [
-              ...areas,
-              {
-                id: areas.length,
-                points: [...currentPoints],
-                name: currentAreaName.trim() || `ناحیه ${areas.length + 1}`,
-              },
-            ]
-          : areas;
-
-    if (finalAreas.length === 0) {
-      setMessage({ type: "error", text: "هیچ ناحیه‌ای تعریف نشده است!" });
-      setTimeout(() => setMessage(null), 3000);
-      return;
-    }
-
-    // Prepare data in the format your backend expects (list of polygons)
-    const polygonsData = finalAreas.map((area) => area.points.map((p) => [Math.round(p.x), Math.round(p.y)]));
-
-    console.log("Saving polygons:", polygonsData);
-
-    // Save as JSON file
-    const dataStr = JSON.stringify(polygonsData, null, 2);
-    const dataBlob = new Blob([dataStr], { type: "application/json" });
-    const url = URL.createObjectURL(dataBlob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `polygon_points.json`;
-    link.click();
-    URL.revokeObjectURL(url);
-
-    setMessage({ type: "success", text: "نواحی با موفقیت ذخیره شدند! فایل polygon_points.json دانلود شد." });
-    setTimeout(() => {
-      router.push("/");
-    }, 2000);
-  };
-
-  const getBackgroundStyle = () => {
-    if (theme === "dark") {
-      return "linear-gradient(135deg, #0a0a0f 0%, #111827 50%, #0f172a 100%)";
-    }
-    return "linear-gradient(135deg, #f0f9ff 0%, #e6f0fa 50%, #f5f9ff 100%)";
-  };
-
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: getBackgroundStyle(),
-        fontFamily: "'Vazir', Tahoma, Arial, sans-serif",
-        direction: "rtl",
-        display: "flex",
-        flexDirection: "column",
-      }}
-    >
-      <Header title="🗺️ مدیریت نواحی نظارتی" subtitle="روی تصویر کلیک کنید تا نقاط ناحیه را مشخص کنید" showBackButton={true} />
-
+    <Layout title="🗺️ مدیریت نواحی نظارتی" subtitle="روی تصویر کلیک کنید تا نقاط ناحیه را مشخص کنید - پس از اتمام، کلید Enter را بزنید" showHeader={true} showFooter={true}>
       <div style={{ padding: "20px", flex: 1 }}>
         {/* Message Toast */}
         {message && (
@@ -435,7 +437,7 @@ export default function AreaManagementPage() {
           {/* Sidebar with controls */}
           <div
             style={{
-              background: theme === "dark" ? "rgba(0,0,0,0.5)" : "rgba(255,255,255,0.9)",
+              background: "rgba(0,0,0,0.5)",
               borderRadius: "12px",
               padding: "20px",
               width: "320px",
@@ -443,7 +445,7 @@ export default function AreaManagementPage() {
               boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
             }}
           >
-            <h3 style={{ margin: "0 0 15px 0", color: theme === "dark" ? "#fff" : "#333" }}>🎯 نواحی تعریف شده</h3>
+            <h3 style={{ margin: "0 0 15px 0", color: "#fff" }}>🎯 نواحی تعریف شده</h3>
 
             {/* Current drawing info */}
             <div
@@ -472,8 +474,8 @@ export default function AreaManagementPage() {
                   marginBottom: "10px",
                   borderRadius: "8px",
                   border: "1px solid #3b82f6",
-                  background: theme === "dark" ? "#1f2937" : "#fff",
-                  color: theme === "dark" ? "#fff" : "#333",
+                  background: "#1f2937",
+                  color: "#fff",
                   fontSize: "14px",
                   fontFamily: "Vazir",
                 }}
@@ -483,7 +485,7 @@ export default function AreaManagementPage() {
             {/* Action buttons */}
             <div style={{ display: "flex", gap: "10px", marginBottom: "20px" }}>
               <button
-                onClick={saveCurrentArea}
+                onClick={saveCurrentAreaAndOpenModal}
                 disabled={currentPoints.length < 3}
                 style={{
                   flex: 1,
@@ -496,7 +498,7 @@ export default function AreaManagementPage() {
                   fontFamily: "Vazir",
                 }}
               >
-                💾 ذخیره ناحیه (Enter)
+                💾 ذخیره و ایجاد اماکن (Enter)
               </button>
               <button
                 onClick={() => setCurrentPoints([])}
@@ -554,7 +556,9 @@ export default function AreaManagementPage() {
                         ✕
                       </button>
                     </div>
-                    <div style={{ fontSize: "12px", color: "#64748b", marginTop: "5px" }}>{area.points.length} نقطه</div>
+                    <div style={{ fontSize: "12px", color: "#64748b", marginTop: "5px" }}>
+                      {area.points.length} نقطه {area.roomId && `| شناسه اماکن: ${area.roomId}`}
+                    </div>
                   </div>
                 ))
               )}
@@ -572,31 +576,25 @@ export default function AreaManagementPage() {
                 textAlign: "center",
               }}
             >
-              💾 پس از اتمام، فایل polygon_points.json دانلود می‌شود
+              💾 هر ناحیه با زدن کلید Enter ذخیره می‌شود و فرم ایجاد اماکن باز می‌شود
             </div>
-
-            {/* Finish button */}
-            <button
-              onClick={finishAndSave}
-              style={{
-                width: "100%",
-                marginTop: "15px",
-                padding: "12px",
-                background: "linear-gradient(135deg, #3b82f6, #8b5cf6)",
-                border: "none",
-                borderRadius: "8px",
-                color: "white",
-                fontSize: "16px",
-                fontWeight: "bold",
-                cursor: "pointer",
-                fontFamily: "Vazir",
-              }}
-            >
-              ✅ اتمام و ذخیره نواحی (ESC)
-            </button>
           </div>
         </div>
       </div>
+
+      {/* Room Creation Modal */}
+      <CreateAreaRoomModal
+        isOpen={isRoomModalOpen}
+        onClose={() => {
+          setIsRoomModalOpen(false);
+          setPendingPoints([]);
+          setPendingAreaName("");
+        }}
+        onSubmit={handleCreateRoom}
+        points={pendingPoints}
+        areaName={pendingAreaName}
+        isSubmitting={isSubmitting}
+      />
 
       <style>{`
         @keyframes slideIn {
@@ -610,6 +608,6 @@ export default function AreaManagementPage() {
           }
         }
       `}</style>
-    </div>
+    </Layout>
   );
 }

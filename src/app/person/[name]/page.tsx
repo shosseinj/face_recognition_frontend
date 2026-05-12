@@ -1,10 +1,10 @@
+// src/app/person/[name]/page.tsx
 "use client";
 
 import { useEffect, useState, Suspense, useMemo } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import "vazir-font/dist/font-face.css";
-import { useTheme } from "../../providers/ThemeProvider";
-import Header from "../../components/layout/Header";
+import Layout from "../../components/layout/Layout"; // Changed: Import Layout instead of Header
 import AGReportTable from "../../components/reports/AGReportTable";
 import PersonModal from "../../components/modals/PersonModal";
 
@@ -55,7 +55,6 @@ function PersonDetailsContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const personNationalCode = decodeURIComponent(params.name as string);
-  const { theme } = useTheme();
 
   const logIdFromQuery = searchParams.get("logId");
   const [selectedLogId, setSelectedLogId] = useState<number | null>(logIdFromQuery ? parseInt(logIdFromQuery) : null);
@@ -71,6 +70,7 @@ function PersonDetailsContent() {
   const [nationalCode2, setNationalCode2] = useState("");
   const [personType, setPersonType] = useState<"employee" | "guest">("employee");
   const [isPersonModalOpen, setIsPersonModalOpen] = useState(false);
+  const [isAddImagesModalOpen, setIsAddImagesModalOpen] = useState(false);
   const [stats, setStats] = useState({
     total: 0,
     averageConfidence: 0,
@@ -79,38 +79,28 @@ function PersonDetailsContent() {
   });
 
   const glassStyle = {
-    background: theme === "dark" ? "rgba(16, 18, 27, 0.7)" : "rgba(255, 255, 255, 0.7)",
+    background: "rgba(16, 18, 27, 0.7)",
     backdropFilter: "blur(12px)",
-    border: theme === "dark" ? "1px solid rgba(255, 255, 255, 0.1)" : "1px solid rgba(0, 0, 0, 0.1)",
-    boxShadow: theme === "dark" ? "0 8px 32px rgba(0, 0, 0, 0.3)" : "0 8px 32px rgba(0, 0, 0, 0.1)",
+    border: "1px solid rgba(255, 255, 255, 0.1)",
+    boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)",
   };
 
   const textColors = {
-    primary: theme === "dark" ? "#ffffff" : "#1e293b",
-    secondary: theme === "dark" ? "#94a3b8" : "#64748b",
-    accent: theme === "dark" ? "#00d4ff" : "#3b82f6",
-    success: theme === "dark" ? "#22c55e" : "#16a34a",
-    warning: theme === "dark" ? "#f59e0b" : "#d97706",
-    danger: theme === "dark" ? "#ef4444" : "#dc2626",
+    primary: "#ffffff",
+    secondary: "#94a3b8",
+    accent: "#00d4ff",
+    success: "#22c55e",
+    warning: "#f59e0b",
+    danger: "#ef4444",
   };
 
   const styles = {
-    container: {
-      minHeight: "100vh",
-      background: theme === "dark" ? "linear-gradient(135deg, #0a0a0f 0%, #111827 50%, #0f172a 100%)" : "linear-gradient(135deg, #f6f6fcff 0%, #c8f1f7ff 50%, #f6ffffff 100%)",
-      color: textColors.primary,
-      fontFamily: "'Vazir', Tahoma, Arial, sans-serif",
-      padding: "12px",
-      direction: "rtl" as const,
-      display: "flex",
-      flexDirection: "column" as const,
-    },
     mainContent: {
       maxWidth: "1400px",
       margin: "0 auto",
       width: "100%",
       flex: 1,
-      display: "flex",
+      display: "flex" as const,
       flexDirection: "column" as const,
       gap: "12px",
     },
@@ -135,7 +125,7 @@ function PersonDetailsContent() {
       width: "60px",
       height: "60px",
       borderRadius: "12px",
-      background: theme === "dark" ? "linear-gradient(135deg, #00d4ff, #0088ff)" : "linear-gradient(135deg, #3b82f6, #2563eb)",
+      background: "linear-gradient(135deg, #00d4ff, #0088ff)",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
@@ -161,7 +151,7 @@ function PersonDetailsContent() {
       padding: "16px",
       borderRadius: "8px",
       marginTop: "16px",
-      border: `1px solid ${theme === "dark" ? "rgba(0, 212, 255, 0.2)" : "rgba(59, 130, 246, 0.2)"}`,
+      border: "1px solid rgba(0, 212, 255, 0.2)",
     },
     formTitle: {
       fontSize: "0.9rem",
@@ -194,8 +184,8 @@ function PersonDetailsContent() {
     },
     formInput: {
       padding: "8px 12px",
-      background: theme === "dark" ? "rgba(0, 0, 0, 0.3)" : "rgba(255, 255, 255, 0.9)",
-      border: theme === "dark" ? "1px solid rgba(255, 255, 255, 0.1)" : "1px solid rgba(0, 0, 0, 0.1)",
+      background: "rgba(0, 0, 0, 0.3)",
+      border: "1px solid rgba(255, 255, 255, 0.1)",
       borderRadius: "6px",
       color: textColors.primary,
       fontSize: "0.85rem",
@@ -206,8 +196,8 @@ function PersonDetailsContent() {
     },
     selectInput: {
       padding: "8px 12px",
-      background: theme === "dark" ? "rgba(0, 0, 0, 0.3)" : "rgba(255, 255, 255, 0.9)",
-      border: theme === "dark" ? "1px solid rgba(255, 255, 255, 0.1)" : "1px solid rgba(0, 0, 0, 0.1)",
+      background: "rgba(0, 0, 0, 0.3)",
+      border: "1px solid rgba(255, 255, 255, 0.1)",
       borderRadius: "6px",
       color: textColors.primary,
       fontSize: "0.85rem",
@@ -219,7 +209,23 @@ function PersonDetailsContent() {
     saveButton: {
       padding: "8px 20px",
       borderRadius: "6px",
-      background: theme === "dark" ? "linear-gradient(135deg, #10b981, #059669)" : "linear-gradient(135deg, #22c55e, #16a34a)",
+      background: "linear-gradient(135deg, #10b981, #059669)",
+      color: "white",
+      border: "none",
+      cursor: "pointer",
+      fontWeight: "600",
+      fontSize: "0.85rem",
+      transition: "all 0.3s ease",
+      display: "flex",
+      alignItems: "center",
+      gap: "6px",
+      height: "38px",
+      whiteSpace: "nowrap" as const,
+    },
+    addImagesButton: {
+      padding: "8px 20px",
+      borderRadius: "6px",
+      background: "linear-gradient(135deg, #3b82f6, #2563eb)",
       color: "white",
       border: "none",
       cursor: "pointer",
@@ -244,7 +250,7 @@ function PersonDetailsContent() {
       borderRadius: "10px",
       textAlign: "center" as const,
       transition: "all 0.3s ease",
-      border: theme === "dark" ? "1px solid rgba(255, 255, 255, 0.1)" : "1px solid rgba(0, 0, 0, 0.1)",
+      border: "1px solid rgba(255, 255, 255, 0.1)",
       minHeight: "90px",
       display: "flex",
       flexDirection: "column" as const,
@@ -280,8 +286,8 @@ function PersonDetailsContent() {
     spinner: {
       width: "30px",
       height: "30px",
-      border: `2px solid ${theme === "dark" ? "rgba(0, 212, 255, 0.2)" : "rgba(59, 130, 246, 0.2)"}`,
-      borderTop: `2px solid ${textColors.accent}`,
+      border: "2px solid rgba(0, 212, 255, 0.2)",
+      borderTop: "2px solid textColors.accent",
       borderRadius: "50%",
       animation: "spin 1s linear infinite",
     },
@@ -347,7 +353,7 @@ function PersonDetailsContent() {
         return;
       }
 
-      const response = await fetch(`http://127.0.0.1:5678/api/detection/by-personnel/?national_code=${encodeURIComponent(personNationalCode)}`, {
+      const response = await fetch(`http://127.0.0.1:8000/api/detection/by-personnel/?national_code=${encodeURIComponent(personNationalCode)}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -416,7 +422,7 @@ function PersonDetailsContent() {
 
   const handleCreatePersonFromLog = async (formData: FormData) => {
     try {
-      const response = await fetch(`http://127.0.0.1:9000/api/v1/personnel/from-log`, {
+      const response = await fetch(`http://192.168.10.13:9000/api/v1/personnel/from-log`, {
         method: "POST",
         body: formData,
       });
@@ -430,6 +436,35 @@ function PersonDetailsContent() {
     } catch (error) {
       console.error(error);
       setSaveError("خطا در ثبت شخص");
+    }
+  };
+
+  const handleAddImagesToExistingPerson = async (formData: FormData) => {
+    try {
+      const personnelId = personnelInfo?.id;
+      if (!personnelId) {
+        throw new Error("شناسه پرسنل یافت نشد");
+      }
+
+      const url = `http://192.168.10.13:9000/api/v1/personnel/${personnelId}/with-images`;
+
+      const response = await fetch(url, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || "خطا در افزودن تصاویر به پرسنل");
+      }
+
+      const result = await response.json();
+      setSaveSuccess(`تصاویر با موفقیت به پرسنل اضافه شد!`);
+      setIsAddImagesModalOpen(false);
+      await fetchPersonLogs();
+    } catch (error) {
+      console.error("Error adding images:", error);
+      setSaveError(error instanceof Error ? error.message : "خطا در افزودن تصاویر");
     }
   };
 
@@ -489,7 +524,7 @@ function PersonDetailsContent() {
         person_type: personType,
       };
 
-      const response = await fetch("http://127.0.0.1:9000/ws-save/", {
+      const response = await fetch("http://192.168.10.13:9000/ws-save/", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -533,6 +568,7 @@ function PersonDetailsContent() {
       confidence: log.confidence,
       face_image_url: log.face_image_url || log.face_image_path || "",
       video_url: log.video_url || log.video_path || "",
+      detection_time: log.detection_time,
       jalali_detection_year: log.jalali_detection_year,
       jalali_detection_month: parseInt(log.jalali_detection_month) || 0,
       jalali_detection_day: parseInt(log.jalali_detection_day) || 0,
@@ -544,31 +580,29 @@ function PersonDetailsContent() {
   const displayName = personnelInfo?.fullname || (isUnknownPerson ? "مهمان ناشناس" : personNationalCode);
 
   return (
-    <div style={styles.container}>
+    <Layout title="👤 گزارش تخصصی تشخیص چهره" subtitle="تحلیل دقیق تاریخچه تشخیص‌های فردی" showHeader={true} showFooter={true}>
       <style>
         {`
           @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
           }
-          
-          ::-webkit-scrollbar {
-            width: 6px;
-          }
-          ::-webkit-scrollbar-track {
-            background: ${theme === "dark" ? "rgba(255, 255, 255, 0.05)" : "rgba(0, 0, 0, 0.05)"};
-            border-radius: 4px;
-          }
-          ::-webkit-scrollbar-thumb {
-            background: ${theme === "dark" ? "linear-gradient(180deg, #00d4ff, #a855f7)" : "linear-gradient(180deg, #3b82f6, #7c3aed)"};
-            border-radius: 4px;
-          }
         `}
       </style>
 
-      <Header title="👤 گزارش تخصصی تشخیص چهره" subtitle="تحلیل دقیق تاریخچه تشخیص‌های فردی" showReportsButton={true} showThemeToggle={true} showBackButton={true} />
-
       <PersonModal isOpen={isPersonModalOpen} onClose={() => setIsPersonModalOpen(false)} onSubmit={handleCreatePersonFromLog} mode="create" isLogMode={true} selectedLogId={selectedLogId} />
+
+      <PersonModal
+        isOpen={isAddImagesModalOpen}
+        onClose={() => setIsAddImagesModalOpen(false)}
+        onSubmit={handleAddImagesToExistingPerson}
+        mode="create"
+        isLogMode={true}
+        isAddImagesOnly={true}
+        selectedLogId={selectedLogId}
+        existingPersonId={personnelInfo?.id}
+        existingPersonName={displayName}
+      />
 
       <div style={styles.mainContent}>
         <div style={styles.personHeader}>
@@ -602,6 +636,25 @@ function PersonDetailsContent() {
                     }}
                   >
                     افزودن شخص به سیستم
+                  </button>
+                )}
+                {/* New button for adding images to existing person */}
+                {!isUnknownPerson && personnelInfo && (
+                  <button
+                    onClick={() => setIsAddImagesModalOpen(true)}
+                    style={{
+                      padding: "8px 16px",
+                      borderRadius: "8px",
+                      backgroundColor: "#3b82f6",
+                      color: "#fff",
+                      border: "none",
+                      cursor: "pointer",
+                      fontSize: "14px",
+                      marginTop: "8px",
+                      marginRight: "8px",
+                    }}
+                  >
+                    📸 افزودن عکس به فرد موجود
                   </button>
                 )}
               </div>
@@ -678,7 +731,7 @@ function PersonDetailsContent() {
           )}
 
           {!isUnknownPerson && personnelInfo && (
-            <div style={{ marginTop: "12px", padding: "12px", background: theme === "dark" ? "rgba(34, 197, 94, 0.1)" : "rgba(34, 197, 94, 0.1)", borderRadius: "8px" }}>
+            <div style={{ marginTop: "12px", padding: "12px", background: "rgba(34, 197, 94, 0.1)", borderRadius: "8px" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", color: textColors.success, fontSize: "0.85rem" }}>
                 <span>✅</span>
                 <span>این شخص قبلاً در سیستم ذخیره شده است.</span>
@@ -712,7 +765,7 @@ function PersonDetailsContent() {
             style={{
               padding: "8px 16px",
               borderRadius: "8px",
-              background: theme === "dark" ? "linear-gradient(135deg, #10b981, #059669)" : "linear-gradient(135deg, #22c55e, #16a34a)",
+              background: "linear-gradient(135deg, #10b981, #059669)",
               color: "white",
               border: "none",
               cursor: "pointer",
@@ -752,7 +805,7 @@ function PersonDetailsContent() {
                 style={{
                   padding: "10px 18px",
                   borderRadius: "10px",
-                  background: theme === "dark" ? "linear-gradient(135deg, #10b981, #059669)" : "linear-gradient(135deg, #22c55e, #16a34a)",
+                  background: "linear-gradient(135deg, #10b981, #059669)",
                   color: "white",
                   border: "none",
                   cursor: "pointer",
@@ -774,6 +827,6 @@ function PersonDetailsContent() {
           )}
         </div>
       </div>
-    </div>
+    </Layout>
   );
 }
