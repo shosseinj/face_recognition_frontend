@@ -15,7 +15,7 @@ type LayoutProps = {
   wsUrl?: string;
   showHeader?: boolean;
   showFooter?: boolean;
-  fullWidth?: boolean; // Add this prop to control container width
+  fullWidth?: boolean;
 };
 
 const Layout: React.FC<LayoutProps> = ({
@@ -26,7 +26,7 @@ const Layout: React.FC<LayoutProps> = ({
   wsUrl = "ws://192.168.10.6:8080",
   showHeader = true,
   showFooter = true,
-  fullWidth = true, // Default to true for full width
+  fullWidth = true,
 }) => {
   const { theme } = useTheme();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -42,15 +42,15 @@ const Layout: React.FC<LayoutProps> = ({
   return (
     <div
       style={{
-        minHeight: "100vh",
+        height: "100vh", // Full viewport height
+        display: "flex",
+        flexDirection: "column",
         background: theme === "dark" ? "linear-gradient(135deg, #0a0a0f 0%, #111827 50%, #0f172a 100%)" : "linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 50%, #f8fafc 100%)",
         color: theme === "dark" ? "#ffffff" : "#1e293b",
         fontFamily: "'Vazir', Tahoma, Arial, sans-serif",
-        padding: "15px", // Match your original padding
-        overflowX: "hidden",
+        padding: "15px",
+        overflow: "hidden", // Prevent body scroll
         direction: "rtl",
-        display: "flex",
-        flexDirection: "column",
       }}
     >
       <style>
@@ -65,6 +65,12 @@ const Layout: React.FC<LayoutProps> = ({
           ::-webkit-scrollbar-thumb {
             background: linear-gradient(180deg, #00d4ff, #a855f7);
             border-radius: 4px;
+          }
+          
+          * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
           }
           
           body {
@@ -83,6 +89,7 @@ const Layout: React.FC<LayoutProps> = ({
           minHeight: 0,
           display: "flex",
           flexDirection: "column",
+          overflow: "hidden", // Important for containing children
         }}
       >
         {children}

@@ -221,7 +221,7 @@ const Header: React.FC<HeaderProps> = ({ title, subtitle, className, showThemeTo
               <div
                 style={{
                   position: "absolute",
-                  bottom: "calc(100% + 8px)",
+                  top: "calc(100% + 8px)", // ← Changed from "bottom" to "top"
                   right: 0,
                   minWidth: "200px",
                   backgroundColor: theme === "dark" ? "rgba(17, 24, 39, 0.98)" : "rgba(255, 255, 255, 0.98)",

@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useTheme } from "../../providers/ThemeProvider";
+import ComboBox from "../ui/ComboBox";
 
 export type RoomFormData = {
   room_number: string;
@@ -26,6 +27,41 @@ interface CreateAreaRoomModalProps {
     description: string | null;
   };
 }
+
+// Convert room_type string to number for ComboBox
+const getRoomTypeValue = (type: string): number => {
+  switch (type) {
+    case "illegal":
+      return 0;
+    case "public":
+      return 1;
+    case "custom":
+      return 2;
+    default:
+      return 0;
+  }
+};
+
+// Convert number back to room_type string
+const getRoomTypeString = (value: number): string => {
+  switch (value) {
+    case 0:
+      return "illegal";
+    case 1:
+      return "public";
+    case 2:
+      return "custom";
+    default:
+      return "illegal";
+  }
+};
+
+// Room type options for ComboBox
+const roomTypeOptions = [
+  { value: 0, label: "⚠️ غیرمجاز" },
+  { value: 1, label: "🌍 عمومی" },
+  { value: 2, label: "🔒 موارد دیگر" },
+];
 
 const CreateAreaRoomModal: React.FC<CreateAreaRoomModalProps> = ({ isOpen, onClose, onSubmit, points = [], areaName = "", isSubmitting = false, mode = "create", initialData }) => {
   const { theme } = useTheme();
@@ -98,13 +134,6 @@ const CreateAreaRoomModal: React.FC<CreateAreaRoomModalProps> = ({ isOpen, onClo
     return `${points.length} نقطه : ${points.map((p) => `(${Math.round(p.x)}, ${Math.round(p.y)})`).join(" → ")}`;
   };
 
-  // Room type options based on your API
-  const roomTypeOptions = [
-    { value: "illegal", label: "غیرمجاز", icon: "⚠️" },
-    { value: "public", label: "عمومی", icon: "🌍" },
-    { value: "custom", label: "موارد دیگر", icon: "🔒" },
-  ];
-
   const modalStyles = {
     overlay: {
       position: "fixed" as const,
@@ -176,10 +205,6 @@ const CreateAreaRoomModal: React.FC<CreateAreaRoomModalProps> = ({ isOpen, onClo
         cursor: "pointer",
       },
     },
-    select: (hasError?: boolean) => ({
-      ...modalStyles.input(hasError),
-      cursor: "pointer",
-    }),
   };
 
   if (!isOpen) return null;
@@ -187,8 +212,27 @@ const CreateAreaRoomModal: React.FC<CreateAreaRoomModalProps> = ({ isOpen, onClo
   return (
     <div style={modalStyles.overlay} onClick={onClose}>
       <div style={modalStyles.modal} onClick={(e) => e.stopPropagation()}>
-        <h2 style={{ color: isDark ? "#fff" : "#1a1a2e", fontSize: "28px", fontWeight: "bold", marginBottom: "8px", textAlign: "center" }}>{mode === "edit" ? "✏️ ویرایش اماکن" : "🏢 ایجاد اماکن جدید"}</h2>
-        <p style={{ color: isDark ? "#a0a0a0" : "#666", fontSize: "14px", textAlign: "center", marginBottom: "24px" }}>{mode === "edit" ? `ویرایش اطلاعات اماکن "${formData.room_name}"` : `اطلاعات اماکن را برای ناحیه "${areaName}" وارد کنید`}</p>
+        <h2
+          style={{
+            color: isDark ? "#fff" : "#1a1a2e",
+            fontSize: "28px",
+            fontWeight: "bold",
+            marginBottom: "8px",
+            textAlign: "center",
+          }}
+        >
+          {mode === "edit" ? "✏️ ویرایش اماکن" : "🏢 ایجاد اماکن جدید"}
+        </h2>
+        <p
+          style={{
+            color: isDark ? "#a0a0a0" : "#666",
+            fontSize: "14px",
+            textAlign: "center",
+            marginBottom: "24px",
+          }}
+        >
+          {mode === "edit" ? `ویرایش اطلاعات اماکن "${formData.room_name}"` : `اطلاعات اماکن را برای ناحیه "${areaName}" وارد کنید`}
+        </p>
 
         {/* Points Summary - Only show in create mode */}
         {mode === "create" && points.length > 0 && (
@@ -201,8 +245,25 @@ const CreateAreaRoomModal: React.FC<CreateAreaRoomModalProps> = ({ isOpen, onClo
               border: `1px solid ${isDark ? "rgba(59, 130, 246, 0.3)" : "rgba(59, 130, 246, 0.2)"}`,
             }}
           >
-            <div style={{ fontSize: "12px", color: isDark ? "#94a3b8" : "#64748b", marginBottom: "4px" }}>📍 مختصات ناحیه:</div>
-            <div style={{ fontSize: "13px", color: "#3b82f6", fontWeight: "500", wordBreak: "break-all" }}>{getPointsSummary()}</div>
+            <div
+              style={{
+                fontSize: "12px",
+                color: isDark ? "#94a3b8" : "#64748b",
+                marginBottom: "4px",
+              }}
+            >
+              📍 مختصات ناحیه:
+            </div>
+            <div
+              style={{
+                fontSize: "13px",
+                color: "#3b82f6",
+                fontWeight: "500",
+                wordBreak: "break-all",
+              }}
+            >
+              {getPointsSummary()}
+            </div>
           </div>
         )}
 
@@ -220,14 +281,7 @@ const CreateAreaRoomModal: React.FC<CreateAreaRoomModalProps> = ({ isOpen, onClo
           </div>
 
           <div style={{ marginBottom: "20px" }}>
-            <label style={modalStyles.label}>نوع اماکن *</label>
-            <select value={formData.room_type} onChange={(e) => handleChange("room_type", e.target.value)} style={modalStyles.select(!!errors.room_type)}>
-              {roomTypeOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.icon} {option.label}
-                </option>
-              ))}
-            </select>
+            <ComboBox options={roomTypeOptions} value={getRoomTypeValue(formData.room_type)} onChange={(value) => handleChange("room_type", getRoomTypeString(value))} label="نوع اماکن *" placeholder="انتخاب کنید" width="100%" />
             {errors.room_type && <div style={modalStyles.errorText}>{errors.room_type}</div>}
           </div>
 
@@ -246,7 +300,14 @@ const CreateAreaRoomModal: React.FC<CreateAreaRoomModalProps> = ({ isOpen, onClo
             />
           </div>
 
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", marginTop: "24px" }}>
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "flex-end",
+              gap: "12px",
+              marginTop: "24px",
+            }}
+          >
             <button type="button" onClick={onClose} style={modalStyles.button.secondary}>
               انصراف
             </button>

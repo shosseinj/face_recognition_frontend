@@ -2,20 +2,21 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import Layout from "../components/layout/Layout"; // Changed: Import Layout instead of Header
+import Layout from "../components/layout/Layout";
 import AGReportTable, { ReportData } from "../components/reports/AGReportTable";
 import PersianDatePicker from "../components/ui/PersianDatePicker";
 import ComboBox from "../components/ui/ComboBox";
-import { getCurrentJalaliDate, persianMonths, getGregorianDateRangeForJalaliMonth, jalaliToGregorian, gregorianToJalali } from "../utils/dateUtils";
+import { getCurrentJalaliDate, persianMonths, formatJalaliDate } from "../utils/dateUtils";
+import { URLs, buildUrl } from "../config/urls";
 import "vazir-font/dist/font-face.css";
 
-// API Response type from backend (new format)
+// API Response type from backend
 type DetectionLog = {
   id: number;
   person: string;
   confidence: number | null;
-  detection_time: string; // ISO format: "2026-05-03T10:06:29.532331"
+  detection_time: string;
+  detection_time_persian: string;
   face_image_url: string | null;
   video_url: string | null;
   ref_img_id: number | null;
@@ -44,9 +45,16 @@ const convertToReportData = (log: DetectionLog): ReportData => {
   };
 };
 
-export default function ReportsPage() {
-  const router = useRouter();
+// Get the last day of a Jalali month
+const getLastDayOfJalaliMonth = (year: number, month: number): number => {
+  if (month <= 6) return 31;
+  if (month <= 11) return 30;
+  // Esfand (month 12) - check for leap year
+  const isLeap = (year * 31 + month) % 33 === 0;
+  return isLeap ? 30 : 29;
+};
 
+export default function ReportsPage() {
   // Report states
   const [dailyReports, setDailyReports] = useState<ReportData[]>([]);
   const [monthlyReports, setMonthlyReports] = useState<ReportData[]>([]);
@@ -55,17 +63,33 @@ export default function ReportsPage() {
   // Get current Jalali date
   const currentJalali = getCurrentJalaliDate();
 
-  // Single date for daily report
-  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split("T")[0]);
+  // Single date for daily report (store as Jalali date string YYYY/MM/DD)
+  const [selectedJalaliDate, setSelectedJalaliDate] = useState<string>(() => {
+    return formatJalaliDate(currentJalali.year, currentJalali.month, currentJalali.day);
+  });
 
-  // Filter states
+  // Date range state
   const [dateRange, setDateRange] = useState<{ from: string; to: string }>(() => {
-    const to = new Date();
-    const from = new Date();
-    from.setDate(from.getDate() - 30);
+    const toDate = currentJalali;
+    let fromYear = toDate.year;
+    let fromMonth = toDate.month;
+    let fromDay = toDate.day;
+
+    // Subtract 30 days
+    fromDay -= 30;
+    if (fromDay < 1) {
+      fromMonth--;
+      if (fromMonth < 1) {
+        fromMonth = 12;
+        fromYear--;
+      }
+      const daysInPrevMonth = getLastDayOfJalaliMonth(fromYear, fromMonth);
+      fromDay += daysInPrevMonth;
+    }
+
     return {
-      from: from.toISOString().split("T")[0],
-      to: to.toISOString().split("T")[0],
+      from: formatJalaliDate(fromYear, fromMonth, fromDay),
+      to: formatJalaliDate(toDate.year, toDate.month, toDate.day),
     };
   });
 
@@ -93,41 +117,22 @@ export default function ReportsPage() {
     label: month,
   }));
 
-  // Helper to convert a date string to datetime format (adding time)
-  const toDateTimeString = (dateStr: string, isEndOfDay = false): string => {
-    if (isEndOfDay) {
-      return `${dateStr}T23:59:59`;
-    }
-    return `${dateStr}T00:00:00`;
-  };
-
-  // Helper to convert Jalali date to Gregorian date string (YYYY-MM-DD)
-  const jalaliToGregorianDateStr = (year: number, month: number, day: number): string => {
-    const [gy, gm, gd] = jalaliToGregorian(year, month, day);
-    return `${gy}-${String(gm).padStart(2, "0")}-${String(gd).padStart(2, "0")}`;
-  };
-
-  // Get the full Gregorian date range for a specific day in Jalali calendar
-  const getGregorianRangeForJalaliDay = (year: number, month: number, day: number): { startDate: string; endDate: string } => {
-    const [gy, gm, gd] = jalaliToGregorian(year, month, day);
-
-    // Get the next day to create end of day range
-    const nextDay = new Date(gy, gm - 1, gd + 1);
-    const endDateStr = `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, "0")}-${String(nextDay.getDate()).padStart(2, "0")}`;
-    const startDateStr = `${gy}-${String(gm).padStart(2, "0")}-${String(gd).padStart(2, "0")}`;
-
+  // Get start and end of a Jalali month as Persian date strings
+  const getJalaliMonthRange = (year: number, month: number): { from: string; to: string } => {
     return {
-      startDate: startDateStr,
-      endDate: endDateStr,
+      from: formatJalaliDate(year, month, 1),
+      to: formatJalaliDate(year, month, getLastDayOfJalaliMonth(year, month)),
     };
   };
 
   // Validation function for date range
-  const validateDateRange = (from: string, to: string): boolean => {
-    const fromDate = new Date(from);
-    const toDate = new Date(to);
+  const validatePersianDateRange = (from: string, to: string): boolean => {
+    if (!from || !to) return true;
 
-    if (fromDate > toDate) {
+    const fromNormalized = from.replace(/-/g, "/");
+    const toNormalized = to.replace(/-/g, "/");
+
+    if (fromNormalized > toNormalized) {
       setDateRangeError("❌ تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد");
       return false;
     }
@@ -135,25 +140,98 @@ export default function ReportsPage() {
     return true;
   };
 
-  // Handle date range changes with validation
-  const handleDateRangeChange = (type: "from" | "to", value: string) => {
-    let newFrom = dateRange.from;
-    let newTo = dateRange.to;
+  // Fetch logs from the new endpoint
+  const fetchLogs = async (params: Record<string, string | number>) => {
+    const url = buildUrl(URLs.fastapi.logs, { skip: 0, limit: 1000, ...params });
+    console.log("Fetching logs from:", url);
 
-    if (type === "from") {
-      newFrom = value;
-      if (new Date(value) > new Date(newTo)) {
-        newTo = value;
+    const response = await fetch(url, { cache: "no-store" });
+
+    if (!response.ok) {
+      let errorDetail = "خطا در دریافت اطلاعات";
+      try {
+        const errorData = await response.json();
+        errorDetail = errorData.detail || errorDetail;
+      } catch {
+        if (response.status === 500) {
+          errorDetail = "خطای سرور داخلی. لطفاً با پشتیبانی تماس بگیرید.";
+        }
       }
-    } else {
-      newTo = value;
+      throw new Error(errorDetail);
     }
 
-    const isValid = validateDateRange(newFrom, newTo);
-    setDateRange({ from: newFrom, to: newTo });
+    const data = await response.json();
+    console.log("API response:", data);
 
-    if (isValid && error === "تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد") {
-      setError("");
+    if (data && Array.isArray(data)) {
+      return data.map(convertToReportData);
+    }
+
+    console.error("Unexpected API response structure:", data);
+    return [];
+  };
+
+  // Fetch reports based on selected type
+  const fetchReports = async () => {
+    setIsLoading(true);
+    setError("");
+
+    try {
+      switch (reportType) {
+        case "daily": {
+          // selectedJalaliDate is in YYYY/MM/DD format
+          const normalizedDate = selectedJalaliDate.replace(/-/g, "/");
+          const logs = await fetchLogs({
+            persian_date: normalizedDate,
+          });
+          setDailyReports(logs);
+          break;
+        }
+
+        case "monthly": {
+          const range = getJalaliMonthRange(monthlyFilter.jalaliYear, monthlyFilter.jalaliMonth);
+          console.log(`Jalali month range: ${range.from} to ${range.to}`);
+
+          const logs = await fetchLogs({
+            persian_date_from: range.from,
+            persian_date_to: range.to,
+          });
+          setMonthlyReports(logs);
+          break;
+        }
+
+        case "date-range": {
+          if (!validatePersianDateRange(dateRange.from, dateRange.to)) {
+            setError("❌ تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد");
+            setIsLoading(false);
+            return;
+          }
+
+          const logs = await fetchLogs({
+            persian_date_from: dateRange.from.replace(/-/g, "/"),
+            persian_date_to: dateRange.to.replace(/-/g, "/"),
+          });
+          setDateRangeReports(logs);
+          break;
+        }
+      }
+    } catch (err) {
+      console.error("Error fetching reports:", err);
+      setError(err instanceof Error ? err.message : "خطا در دریافت اطلاعات. لطفا دوباره تلاش کنید.");
+      // Clear the respective reports array on error
+      switch (reportType) {
+        case "daily":
+          setDailyReports([]);
+          break;
+        case "monthly":
+          setMonthlyReports([]);
+          break;
+        case "date-range":
+          setDateRangeReports([]);
+          break;
+      }
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -172,111 +250,6 @@ export default function ReportsPage() {
     return () => clearInterval(interval);
   }, []);
 
-  // Fetch reports based on selected type
-  const fetchReports = async () => {
-    setIsLoading(true);
-    setError("");
-
-    try {
-      const apiBaseUrl = "http://127.0.0.1:9000/api/v1/logs/filter";
-
-      switch (reportType) {
-        case "daily": {
-          const [year, month, day] = selectedDate.split("-").map(Number);
-          // Convert selected Gregorian date to Jalali first?
-          // The selectedDate is in Gregorian format (from PersianDatePicker)
-          // We need to get the full Gregorian day range
-          const startDateTime = toDateTimeString(selectedDate, false);
-          const endDateTime = toDateTimeString(selectedDate, true);
-
-          const response = await fetch(`${apiBaseUrl}?from_date=${encodeURIComponent(startDateTime)}&to_date=${encodeURIComponent(endDateTime)}`, { cache: "no-store" });
-
-          if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.detail || "خطا در دریافت گزارش روزانه");
-          }
-
-          const data = await response.json();
-          console.log("Daily API response:", data);
-
-          if (data && Array.isArray(data)) {
-            const convertedData = data.map(convertToReportData);
-            setDailyReports(convertedData);
-          } else {
-            console.error("Unexpected API response structure:", data);
-            setDailyReports([]);
-          }
-          break;
-        }
-
-        case "monthly": {
-          // Get Gregorian date range for the selected Jalali month
-          const dateRangeForMonth = getGregorianDateRangeForJalaliMonth(monthlyFilter.jalaliYear, monthlyFilter.jalaliMonth);
-
-          console.log(`Jalali: ${monthlyFilter.jalaliYear}/${monthlyFilter.jalaliMonth}`);
-          console.log(`Gregorian range: ${dateRangeForMonth.startDate} to ${dateRangeForMonth.endDate}`);
-
-          const startDateTime = toDateTimeString(dateRangeForMonth.startDate, false);
-          const endDateTime = toDateTimeString(dateRangeForMonth.endDate, true);
-
-          const response = await fetch(`${apiBaseUrl}?from_date=${encodeURIComponent(startDateTime)}&to_date=${encodeURIComponent(endDateTime)}`, { cache: "no-store" });
-
-          if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.detail || "خطا در دریافت گزارش ماهانه");
-          }
-
-          const data = await response.json();
-          console.log("Monthly API response:", data);
-
-          if (data && Array.isArray(data)) {
-            const convertedData = data.map(convertToReportData);
-            setMonthlyReports(convertedData);
-          } else {
-            console.error("Unexpected API response structure:", data);
-            setMonthlyReports([]);
-          }
-          break;
-        }
-
-        case "date-range": {
-          if (!validateDateRange(dateRange.from, dateRange.to)) {
-            setError("❌ تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد");
-            setIsLoading(false);
-            return;
-          }
-
-          const startDateTime = toDateTimeString(dateRange.from, false);
-          const endDateTime = toDateTimeString(dateRange.to, true);
-
-          const response = await fetch(`${apiBaseUrl}?from_date=${encodeURIComponent(startDateTime)}&to_date=${encodeURIComponent(endDateTime)}`, { cache: "no-store" });
-
-          if (!response.ok) {
-            const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.detail || "خطا در دریافت گزارش بازه زمانی");
-          }
-
-          const data = await response.json();
-          console.log("Date Range API response:", data);
-
-          if (data && Array.isArray(data)) {
-            const convertedData = data.map(convertToReportData);
-            setDateRangeReports(convertedData);
-          } else {
-            console.error("Unexpected API response structure:", data);
-            setDateRangeReports([]);
-          }
-          break;
-        }
-      }
-    } catch (err) {
-      console.error("Error fetching reports:", err);
-      setError(err instanceof Error ? err.message : "خطا در دریافت اطلاعات. لطفا دوباره تلاش کنید.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   // Initial fetch for selected report type
   useEffect(() => {
     fetchReports();
@@ -287,7 +260,7 @@ export default function ReportsPage() {
     if (reportType === "daily") {
       fetchReports();
     }
-  }, [selectedDate]);
+  }, [selectedJalaliDate]);
 
   // Auto-fetch for monthly when Jalali month changes
   useEffect(() => {
@@ -299,11 +272,33 @@ export default function ReportsPage() {
   // Auto-fetch for date-range when filters change
   useEffect(() => {
     if (reportType === "date-range") {
-      if (validateDateRange(dateRange.from, dateRange.to)) {
+      if (validatePersianDateRange(dateRange.from, dateRange.to)) {
         fetchReports();
       }
     }
   }, [dateRange]);
+
+  // Handle date range changes with validation
+  const handleDateRangeChange = (type: "from" | "to", value: string) => {
+    let newFrom = dateRange.from;
+    let newTo = dateRange.to;
+
+    if (type === "from") {
+      newFrom = value;
+      if (value.replace(/-/g, "/") > newTo.replace(/-/g, "/")) {
+        newTo = value;
+      }
+    } else {
+      newTo = value;
+    }
+
+    const isValid = validatePersianDateRange(newFrom, newTo);
+    setDateRange({ from: newFrom, to: newTo });
+
+    if (isValid && error === "❌ تاریخ پایان نمی‌تواند قبل از تاریخ شروع باشد") {
+      setError("");
+    }
+  };
 
   const getReportTitle = () => {
     switch (reportType) {
@@ -326,6 +321,8 @@ export default function ReportsPage() {
         return monthlyReports;
       case "date-range":
         return dateRangeReports;
+      default:
+        return [];
     }
   };
 
@@ -502,7 +499,7 @@ export default function ReportsPage() {
               <div style={styles.filterGroup}>
                 <label style={styles.filterLabel}>تاریخ:</label>
                 <div style={styles.datePickerWrapper}>
-                  <PersianDatePicker value={selectedDate} onChange={setSelectedDate} placeholder="انتخاب تاریخ" />
+                  <PersianDatePicker value={selectedJalaliDate} onChange={setSelectedJalaliDate} placeholder="انتخاب تاریخ" />
                 </div>
               </div>
             )}

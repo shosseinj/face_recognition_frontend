@@ -76,14 +76,27 @@ function jalaliToGregorian(jy: number, jm: number, jd: number): [number, number,
 
 // Format Jalali date
 function formatJalaliDate(jy: number, jm: number, jd: number, separator = "/"): string {
-  return `${jy}${separator}${jm.toString().padStart(2, "0")}${separator}${jd.toString().padStart(2, "0")}`;
+  return `${jy}${separator}${String(jm).padStart(2, "0")}${separator}${String(jd).padStart(2, "0")}`;
+}
+
+// Parse Jalali date string (supports YYYY/MM/DD or YYYY-MM-DD)
+function parseJalaliDate(dateStr: string): [number, number, number] | null {
+  if (!dateStr) return null;
+  const normalized = dateStr.replace(/-/g, "/");
+  const parts = normalized.split("/");
+  if (parts.length !== 3) return null;
+  const year = parseInt(parts[0]);
+  const month = parseInt(parts[1]);
+  const day = parseInt(parts[2]);
+  if (isNaN(year) || isNaN(month) || isNaN(day)) return null;
+  return [year, month, day];
 }
 
 type ViewMode = "days" | "months" | "years";
 
 interface PersianDatePickerProps {
-  value: string; // Gregorian date string (YYYY-MM-DD)
-  onChange: (gregorianDate: string) => void;
+  value: string; // Persian date string (YYYY/MM/DD or YYYY-MM-DD)
+  onChange: (persianDate: string) => void;
   placeholder?: string;
   className?: string;
   label?: string;
@@ -104,11 +117,11 @@ const PersianDatePicker: React.FC<PersianDatePickerProps> = ({ value, onChange, 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const yearsContainerRef = useRef<HTMLDivElement>(null);
 
-  // Initialize from value
+  // Initialize from value prop
   useEffect(() => {
-    if (value) {
-      const [gy, gm, gd] = value.split("-").map(Number);
-      const [jy, jm, jd] = gregorianToJalali(gy, gm, gd);
+    const parsed = parseJalaliDate(value);
+    if (parsed) {
+      const [jy, jm, jd] = parsed;
       setJalaliYear(jy);
       setJalaliMonth(jm);
       setSelectedJalaliDate([jy, jm, jd]);
@@ -118,6 +131,12 @@ const PersianDatePicker: React.FC<PersianDatePickerProps> = ({ value, onChange, 
       const [jy, jm, jd] = gregorianToJalali(today.getFullYear(), today.getMonth() + 1, today.getDate());
       setJalaliYear(jy);
       setJalaliMonth(jm);
+      // Only set selected date if we have a value, otherwise don't auto-select
+      if (value) {
+        setSelectedJalaliDate([jy, jm, jd]);
+      } else {
+        setSelectedJalaliDate(null);
+      }
     }
   }, [value]);
 
@@ -128,7 +147,6 @@ const PersianDatePicker: React.FC<PersianDatePickerProps> = ({ value, onChange, 
       const currentYearButton = container.querySelector(`[data-year="${jalaliYear}"]`) as HTMLElement;
 
       if (currentYearButton) {
-        // Scroll to center the current year
         const containerHeight = container.clientHeight;
         const buttonTop = currentYearButton.offsetTop;
         const scrollPosition = buttonTop - containerHeight / 2 + 20;
@@ -198,7 +216,7 @@ const PersianDatePicker: React.FC<PersianDatePickerProps> = ({ value, onChange, 
     const handleClickOutside = (event: MouseEvent) => {
       if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
-        setTimeout(() => setViewMode("days"), 200); // Reset view mode after closing
+        setTimeout(() => setViewMode("days"), 200);
       }
     };
 
@@ -227,10 +245,9 @@ const PersianDatePicker: React.FC<PersianDatePickerProps> = ({ value, onChange, 
     }
   }, [isOpen, viewMode]);
 
-  const handleDateSelect = (day: number, gregorian: [number, number, number]) => {
-    const [gy, gm, gd] = gregorian;
-    const gregorianDate = `${gy}-${gm.toString().padStart(2, "0")}-${gd.toString().padStart(2, "0")}`;
-    onChange(gregorianDate);
+  const handleDateSelect = (day: number) => {
+    const persianDate = formatJalaliDate(jalaliYear, jalaliMonth, day);
+    onChange(persianDate);
     setSelectedJalaliDate([jalaliYear, jalaliMonth, day]);
     setIsOpen(false);
     setTimeout(() => setViewMode("days"), 200);
@@ -277,7 +294,10 @@ const PersianDatePicker: React.FC<PersianDatePickerProps> = ({ value, onChange, 
     const [jy, jm, jd] = gregorianToJalali(today.getFullYear(), today.getMonth() + 1, today.getDate());
     setJalaliYear(jy);
     setJalaliMonth(jm);
-    handleDateSelect(jd, [today.getFullYear(), today.getMonth() + 1, today.getDate()]);
+    const persianDate = formatJalaliDate(jy, jm, jd);
+    onChange(persianDate);
+    setSelectedJalaliDate([jy, jm, jd]);
+    setIsOpen(false);
   };
 
   // Generate years array (centered around current year)
@@ -596,7 +616,7 @@ const PersianDatePicker: React.FC<PersianDatePickerProps> = ({ value, onChange, 
                     return (
                       <button
                         key={index}
-                        onClick={() => handleDateSelect(day.day, day.gregorian)}
+                        onClick={() => handleDateSelect(day.day)}
                         style={{
                           background: isSelected
                             ? `linear-gradient(135deg, ${textColors.accent}, ${theme === "dark" ? "#a855f7" : "#7c3aed"})`

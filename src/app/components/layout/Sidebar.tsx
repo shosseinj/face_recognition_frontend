@@ -30,8 +30,8 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     { path: "/create-person", label: "مدیریت اشخاص", icon: "➕" },
     { path: "/areas", label: "مدیریت نواحی", icon: "🗺️" },
     { path: "/rooms", label: "مدیریت اماکن", icon: "🏢" },
-    { path: "/attendance-reports", label: "گزارشات کلی", icon: "📊" },
     { path: "/reports", label: "گزارشات جزیی", icon: "📈" },
+    { path: "/attendance-reports", label: "گزارشات کلی", icon: "📊" },
   ];
 
   // Close sidebar when pressing Escape key

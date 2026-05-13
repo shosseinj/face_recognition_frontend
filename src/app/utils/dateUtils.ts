@@ -72,7 +72,12 @@ export function getCurrentJalaliDate(): { year: number; month: number; day: numb
   return { year: jy, month: jm, day: jd };
 }
 
-// Get Gregorian date range for a Jalali month
+// Format Jalali date as YYYY/MM/DD string
+export function formatJalaliDate(year: number, month: number, day: number, separator = "/"): string {
+  return `${year}${separator}${String(month).padStart(2, "0")}${separator}${String(day).padStart(2, "0")}`;
+}
+
+// Get Gregorian date range for a Jalali month (ADD THIS FUNCTION)
 export function getGregorianDateRangeForJalaliMonth(
   jalaliYear: number,
   jalaliMonth: number,
@@ -116,8 +121,3 @@ export function getGregorianDateRangeForJalaliMonth(
 
 // Persian months array
 export const persianMonths = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
-
-// Format Jalali date for display
-export function formatJalaliDate(year: number, month: number, day: number): string {
-  return `${year}/${String(month).padStart(2, "0")}/${String(day).padStart(2, "0")}`;
-}
